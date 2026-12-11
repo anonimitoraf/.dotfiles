@@ -155,3 +155,38 @@ export PATH="/home/anonimito/.local/bin:$PATH"
 
 # pgadmin
  export PATH="$PATH:/usr/pgadmin4/bin"
+
+# X11 display for shells started outside a graphical session (herdr panes, tty).
+# Without DISPLAY, clipboard tools fail ("Can't open display: (null)") and pi
+# cannot read clipboard images for ctrl+v paste. Only set when X0 is reachable.
+if [ -z "${DISPLAY:-}" ] && [ -S /tmp/.X11-unix/X0 ]; then
+  export DISPLAY=:0
+fi
+
+# --- Pi: disable startup update checks ---
+# Pi has no settings key for these checks, only environment variables:
+#   PI_SKIP_VERSION_CHECK=1 -> no "Update Available ... run pi update" banner
+#   PI_OFFLINE=1            -> no "Package Updates Available" banner (also skips
+#                              model catalog refresh and network on install/update)
+# So: always skip the self-version banner, and start interactive sessions offline
+# while keeping explicit package/config/auth subcommands online.
+export PI_SKIP_VERSION_CHECK=1
+
+pi() {
+  case "${1:-}" in
+    update|upgrade|install|i|remove|uninstall|rm|packages|config|mcp|login|logout|auth)
+      command pi "$@"
+      ;;
+    *)
+      PI_OFFLINE=1 command pi "$@"
+      ;;
+  esac
+}
+
+
+# --- Plannotator: stable review port + tailnet hostname ---
+# PORT pins the review server so the tailscale serve mapping stays valid.
+# ALLOWED_HOSTS is required when reaching the UI through a proxy/tailnet name:
+# without it the session refuses the Host header (and the Approve/Deny POST).
+export PLANNOTATOR_PORT=36687
+export PLANNOTATOR_ALLOWED_HOSTS=desktop.tail75a12.ts.net
