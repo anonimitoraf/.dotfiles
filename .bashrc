@@ -72,6 +72,9 @@ eval $(ssh-agent -s) >> /dev/null
 export NVS_HOME="$HOME/.nvs"
 [ -s "${NVS_HOME}/nvs.sh" ] && . "${NVS_HOME}/nvs.sh" > /dev/null
 
+# XP Pen
+export PATH="$PATH:/usr/lib/pentablet"
+
 # Aliases, etc
 if [ -f ~/.bash_aliases ]; then . "${HOME}/.bash_aliases"; fi
 if [ -f ~/.bash_env_vars ]; then . "${HOME}/.bash_env_vars"; fi
