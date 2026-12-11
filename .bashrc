@@ -152,3 +152,6 @@ export PATH=/home/anonimito/.opencode/bin:$PATH
 
 # Added by jcode installer
 export PATH="/home/anonimito/.local/bin:$PATH"
+
+# pgadmin
+ export PATH="$PATH:/usr/pgadmin4/bin"
