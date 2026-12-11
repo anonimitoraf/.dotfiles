@@ -67,6 +67,20 @@ Each stage's exit code is written to `.pi/pragmatic-loop-engineering/state/<labe
 file rather than inferring completion from terminal state. tmux's job is placement and
 visibility, not control flow.
 
+You can watch a stage work. Each stage runs through `scripts/run-stage.sh`, which splits three
+things that are usually tangled:
+
+| stream | where |
+|---|---|
+| live text, thinking, tool calls and tool results | `logs/<label>.log` — and the tmux pane, as it happens |
+| the final answer | `logs/<label>.answer.md` |
+| the exit code | `state/<label>.exit` |
+
+The live stream comes from the vendored `extensions/stream-output.ts` (`--stream=all`); set
+`PL_STREAM=message,tools` for a quieter pane, or `off`. When nothing is written for 15s the
+wrapper prints `· still working — no output for Ns`, because a long provider call is otherwise
+indistinguishable from a hang.
+
 A stage window closes when its process exits, so attaching only ever shows work that is actually
 running. A keeper window holds the session open between stages, and the session is **closed when
 the loop ends** — pass `--keep-session` if you want to poke at it afterwards. To read a finished

@@ -45,6 +45,15 @@ scripts/loop.sh <slug>               # the loop
 session called `pl-<slug>`, so you can watch the reviewer work and attach when a verdict looks
 wrong. If tmux is missing, `loop.sh` stops and says so — there is no fallback runner, by design.
 
+You can watch a stage think, call tools and write — each stage streams its text, thinking and
+tool activity into its tmux pane, and keeps the same log plus a clean answer file:
+
+```
+logs/<label>.log          live stream (what the pane shows)
+logs/<label>.answer.md    that stage's final answer
+state/<label>.exit        the exit code the loop actually trusts
+```
+
 ```bash
 tmux attach -t pl-<slug>                            # live; one window per running stage
 scripts/status.sh <slug>                           # one-screen summary
@@ -68,6 +77,7 @@ decision.
 | `templates/spec.md` | the spec: DoD table, evidence plan, severity, round log |
 | `templates/repo-layout.md` | the uniform per-repo tree and the `run.sh` contract |
 | `templates/evidence/` | Playwright / curl / psql capture skeletons |
+| `extensions/stream-output.ts` | vendored: streams text/thinking/tools to stderr, so `-p` can be watched |
 | `templates/findings.json` | JSON schema for reviewer output |
 | `scripts/` | `init`, `spec-lint`, `spec-review`, `discover-tests`, `selftest-harness`, `loop`, `status`, `taint`, `capture-evidence`, `base-proof`, `nitpicks`, `signoff`, `config` |
 | `fixtures/gamed/` | a deliberately gamed test suite, used by `reviewer-selftest.sh` |

@@ -20,6 +20,9 @@ harness.
   findings/<n>.json      reviewer output per round
   diff/                  tests.diff, impl.diff
   logs/  state/          runner output and exit codes
+    <label>.log          live stream: text, thinking, tool calls, tool results
+    <label>.answer.md    the stage's final answer, clean
+    <label>.exit         state/ — the only completion signal the loop trusts
   signoff.md             the page the human approves
 ```
 

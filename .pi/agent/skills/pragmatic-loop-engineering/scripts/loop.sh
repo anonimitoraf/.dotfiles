@@ -193,6 +193,7 @@ wait_exit() {   # $1 = label, $2 = timeout seconds
     if [ "$waited" -ge "$2" ]; then
       echo "timeout waiting for $1 after ${2}s. Look without attaching:" >&2
       echo "  tmux capture-pane -pt $SESSION:$1 -S -200" >&2
+      echo "  tail -40 $LOGS/$1.log" >&2
       return 124
     fi
   done
@@ -205,12 +206,14 @@ run_agent() {   # $1 label, $2 model, $3 role file, $4 prompt, [$5 timeout]
 
   say "$label  ($model)"
 
-  # The agent's own pi session is kept, so you can read its transcript later:
-  #   pi --session-dir .pi/pragmatic-loop-engineering/state/sessions -r
+  # The stage runs through run-stage.sh so the stream/answer/exit split is defined in one place:
+  #   logs/<label>.log        live stream (text, tool calls) — what the pane shows
+  #   logs/<label>.answer.md  the final answer, clean
+  #   state/<label>.exit      the only completion signal the loop trusts
+  # The agent's own pi session is kept too: pi --session-dir <state>/sessions -r
   local cmd
-  cmd=$(printf 'cd %q && pi -p --session-dir %q --name %q --model %q --append-system-prompt %q %q > %q 2>&1; printf "%%s" $? > %q' \
-        "$WT" "$WT/$SESSIONS" "$label" "$model" "$ROOT/$role" "$prompt" \
-        "$WT/$LOGS/$label.log" "$WT/$STATE/$label.exit")
+  cmd=$(printf 'bash %q %q %q %q %q' \
+        "$HERE/run-stage.sh" "$label" "$model" "$ROOT/$role" "$prompt")
 
   ensure_session
   tmux new-window -t "$SESSION:" -n "$label" -c "$WT" "$cmd" >/dev/null \

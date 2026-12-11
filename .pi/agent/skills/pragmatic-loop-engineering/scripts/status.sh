@@ -78,4 +78,5 @@ echo
 echo "watch"
 echo "  tmux attach -t $SESSION"
 echo "  tmux capture-pane -pt $SESSION:<stage> -S -200"
-echo "  tail -f $LOOP/logs/<stage>.log"
+echo "  tail -f $LOOP/logs/<stage>.log          # live stream, as the pane shows it"
+echo "  cat     $LOOP/logs/<stage>.answer.md    # that stage's final answer"
