@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.8.0",
   "packages": [
     "npm:@plannotator/pi-extension",
     "npm:pi-opencode-bridge",
@@ -11,7 +11,10 @@
     "npm:pi-rtk-optimizer",
     "npm:@upstash/context7-pi",
     "npm:pi-powerline",
-    "npm:pi-vimmode"
+    "npm:pi-vimmode",
+    "npm:pi-compact-display",
+    "npm:speak-like-you-eat",
+    "npm:pi-laconic"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
@@ -33,11 +36,18 @@
     "-builtin:mcp"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.88.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"git:github.com/monotykamary/pi-multiprovider\",\"scope\":\"user\"}": "0.12.2",
+    "{\"source\":\"git:github.com/monotykamary/pi-multiprovider\",\"scope\":\"user\"}": "0.12.4",
     "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
-    "{\"source\":\"npm:pi-powerline\",\"scope\":\"user\"}": "0.11.2"
+    "{\"source\":\"npm:pi-powerline\",\"scope\":\"user\"}": "0.11.3",
+    "{\"source\":\"npm:pi-laconic\",\"scope\":\"user\"}": "1.2.1"
   },
-  "footer": false
+  "footer": false,
+  "modelThinkingLevels": {
+    "opencode-go/deepseek-v4.1-flash": "high"
+  },
+  "skills": [
+    "skills"
+  ]
 }

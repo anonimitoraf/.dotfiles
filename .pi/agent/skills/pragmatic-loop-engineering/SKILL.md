@@ -1,0 +1,174 @@
+---
+name: pragmatic-loop-engineering
+description: Run one deliverable through spec → failing tests → implement → strict review by a different model in a separate process → fix → evidence → human sign-off. Use when the user wants a task finished to a concrete definition of done, wants an independent adversarial review loop rather than ad-hoc prompting, or says "run the loop", "pragmatic loop", "done loop".
+---
+
+# pragmatic-loop-engineering
+
+One deliverable. One commit, amended in place. A different model, in a different process,
+between the work and the word "done". Evidence for the human, at the end. Nothing merges on
+an agent's word.
+
+Read `README.md` next to this file only if you are implementing or debugging the skill itself.
+Otherwise work from this file.
+
+## Hard rules — refuse, do not improvise
+
+Stop and tell the human if any of these is true:
+
+1. No spec with DoD rows (`templates/spec.md`) → no code.
+2. **`spec-lint.sh` not passing → do not present the spec.** An unresolved open question, an
+   unowned edge case, an assumption with no confidence, a leftover placeholder — all of them mean
+   stage 1 is not finished.
+3. A DoD row with no artifact is not a DoD row.
+4. No evidence plan, or a row whose harness does not exist → no code.
+5. A bootstrapped harness that never produced a red result → no loop.
+6. `~/.config/pragmatic-loop-engineering/config.json` has no `reviewerModel` → no review.
+7. A round cannot exit while a `blocker` or `major` is open.
+8. The fixer never sees a `nit`.
+9. A test that never failed before the code existed is unproven — say so, don't count it.
+10. Nothing is pushed or merged before the human signs off.
+11. Never a second commit: fix rounds `git commit --amend`.
+
+## Pipeline
+
+| # | Stage | Who | Artifact |
+|---|-------|-----|----------|
+| 1 | Spec: investigate, interrogate the task until nothing is vague, then DoD + evidence plan. Linted, then presented in Plannotator. | human + agent | `.pi/pragmatic-loop-engineering/specs/<slug>.md` |
+| 2 | Bootstrap a test harness if the repo has none, prove it can go red | agent | `.pi/pragmatic-loop-engineering/proof/harness.txt` |
+| 3 | Write tests that fail without the work, record each failure | agent | `.pi/pragmatic-loop-engineering/proof/<row>.txt` |
+| 4 | Implement until those tests pass | agent | working tree |
+| 5 | First commit | agent | one commit on `loop/<slug>` |
+| 6 | Strict review — code and tests only | separate `pi` process, different model | `.pi/pragmatic-loop-engineering/findings/<n>.json` |
+| 7 | Fix blockers + majors, then `git commit --amend` | agent | amended commit |
+| 8 | Repeat 6–7, max 3 rounds | — | `.pi/pragmatic-loop-engineering/findings/` |
+| 9 | Capture evidence from the final commit | script | `.pi/pragmatic-loop-engineering/runs/<sha>/` |
+| 10 | Human checks evidence, reads nitpicks, signs off | human | `.pi/pragmatic-loop-engineering/signoff.md` |
+| 11 | Push / merge | human | — |
+
+Stage 1 and stage 10 are Plannotator reviews. Chat is where refinement happens; Plannotator is
+where it is decided.
+
+## Runtime
+
+Every stage is its own `pi` process in its own **tmux window**, inside one session named
+`pl-<slug>`. That is the only runtime this skill has. `loop.sh` refuses to start if tmux is
+missing and tells the human to install it — there is deliberately no fallback runner, because a
+run you cannot watch is a run where you stop being the engineer.
+
+```bash
+tmux attach -t pl-<slug>                          # live, one window per stage
+tmux capture-pane -pt pl-<slug>:review-1 -S -200   # dump a stage without attaching
+scripts/status.sh <slug>                          # one-screen summary
+pi --session-dir .pi/pragmatic-loop-engineering/state/sessions -r  # reopen an agent's own session afterwards
+```
+
+Each stage's exit code is written to `.pi/pragmatic-loop-engineering/state/<label>.exit`; the loop polls that
+file rather than inferring completion from terminal state. tmux's job is placement and
+visibility, not control flow.
+
+A stage window closes when its process exits, so attaching only ever shows work that is actually
+running. A keeper window holds the session open between stages, and the session is **closed when
+the loop ends** — pass `--keep-session` if you want to poke at it afterwards. To read a finished
+stage, use its log or its kept pi session, not a dead pane.
+
+## Stage notes
+
+**1. Spec — uncover everything, then present.** This is the highest-leverage stage in the loop:
+a vague DoD row becomes three rounds of a reviewer arguing about intent. Follow
+`roles/specifier.md` exactly. The order is not negotiable:
+
+1. **Investigate before asking.** Read the code the task touches, existing tests, previous
+   `specs/` + `findings/` + `signoff.md`, `discover-tests.sh`, the evidence harness, house rules,
+   and recent history on those files. Never ask what the repo already answers.
+2. **Ask in batched rounds, every question with a recommended default.** Work the checklist in
+   `roles/specifier.md`: intent · scope · behaviour · data · interfaces · non-functional ·
+   process. Every row, either answered by investigation or asked. "We'll see" becomes an
+   `Assumption` with a confidence, never a silent guess.
+3. **Write it** from `templates/spec.md`: requirements `R1…` each ending `→ D<n>` / `→ manual` /
+   `→ out of scope`; DoD rows as *claim · kind · artifact · must show*; edge cases each ending
+   `→ D<n>` or `→ out of scope`; assumptions with `confidence:`; **open questions empty**.
+4. **Lint it:** `scripts/spec-lint.sh <slug>`. It is mechanical and it will find what you missed.
+   Not ready → do not present.
+5. **Present it:** `scripts/spec-review.sh <path>` (runs the linter first; `--force` overrides,
+   and you should not need it). Revise on annotations until approved.
+
+While they read, do nothing else: no tests, no implementation, no "getting ahead".
+
+**Models.** `~/.config/pragmatic-loop-engineering/config.json`. If `reviewerModel` is unset or
+null, ask the human once and write it back. Never start a review without it. The reviewer model
+should differ from the implementer model.
+
+**2. Harness.** Run `scripts/discover-tests.sh` in the repo. If it finds no test command, add the
+standard runner for the stack — never invent one — then prove it red:
+`scripts/selftest-harness.sh`. Its output goes to `.pi/pragmatic-loop-engineering/proof/harness.txt`. No proof
+file, no loop.
+
+**3. Failing tests.** For each DoD row, the protecting test must be written and *run* before the
+implementation exists. Save the failing output to `.pi/pragmatic-loop-engineering/proof/<row>.txt`. A test that
+passes on first run is not evidence — either it is tautological or the row was already true.
+
+**4. Implement.** Make the tests green. Do not touch the spec.
+
+**5. Commit.** One commit, message derived from the spec title. Everything after this amends it.
+
+**6. Review.** Launch `roles/reviewer.md` in a **separate `pi` process** with a **different
+model**, `--no-session`, and only these inputs: the spec, the two diffs, the proof files. Never
+the implementer's conversation. Wrap the run in `scripts/taint.sh` — if the reviewer modified the
+tree, the round is invalid; two tainted rounds in a row stops the loop and alerts the human.
+
+**7. Fix.** Feed the fixer `blockers` and `majors` only (`scripts/nitpicks.sh --filter`).
+Amend the commit. If the fixer believes a finding is wrong, it writes a note; the human
+arbitrates at the end.
+
+**8. Rounds.** Exit when a fresh review of the final state reports zero blockers and zero majors.
+Max 3 rounds. The same finding surviving two attempts escalates immediately.
+
+**9. Evidence.** `scripts/capture-evidence.sh <slug>` — creates `runs/<sha>/` fresh, runs the
+repo's `.pi/pragmatic-loop-engineering/evidence/run.sh`, writes `status.tsv`. If a fix lands after capture, the
+new SHA invalidates the directory; capture again.
+
+**10. Sign-off.** `scripts/signoff.sh <slug>` renders `.pi/pragmatic-loop-engineering/signoff.md`, then present it
+with Plannotator. The page lists each DoD row with its artifact path, the failing-first proof,
+the base-commit proof, the round history, the final SHA, and the deduped nitpicks.
+
+## Diffs the reviewer gets
+
+There is one commit, amended each round, so history says nothing. Build the two views from the
+working tree against the base commit in the spec:
+
+```bash
+git diff "$BASE" -- <test paths>   > .pi/pragmatic-loop-engineering/diff/tests.diff
+git diff "$BASE" -- . ':(exclude)<test paths>' > .pi/pragmatic-loop-engineering/diff/impl.diff
+```
+
+Any hunk in `tests.diff` that removes an assertion, deletes a case, adds `.skip`/`.only`, raises
+a timeout, or regenerates a snapshot is a **flagged event**, not a judgment call.
+
+## Severity
+
+Defined in the spec at stage 1, never by the reviewer:
+
+- **blocker** — a DoD row unmet; a test-integrity break; data loss; security; broken build
+- **major** — wrong behavior the DoD doesn't forbid; new logic untested; unhandled error path
+- **nit** — naming, style, wording, formatting
+
+Free-form severity makes "nothing left to address" meaningless.
+
+## Test integrity — the reason this exists
+
+The agents judge code and tests. Tests are therefore the only source of truth about behavior,
+so the reviewer's first duty is **"can I trust these tests"**, not "is this code nice".
+
+For each DoD row, the reviewer must name the test that protects it and describe its failure.
+Then hunt: weakened assertion · deleted assertion · removed/renamed/skipped test · assertion on
+a mock instead of behavior · expected value computed by the code under test · unit under test
+mocked out · snapshot regenerated to match output · fixture edited to match buggy output ·
+timeout or retry raised to hide a flake · test that asserts nothing · test at the wrong layer.
+
+## Layout
+
+`roles/specifier.md` is stage 1 and is the one role that is not launched by `loop.sh` — you run
+it by hand, because it is a conversation with the human. Skill files are relative to this directory. Per repo, everything lives under `.pi/pragmatic-loop-engineering/`
+(see `templates/repo-layout.md`); a new run reads `.pi/pragmatic-loop-engineering/evidence/` first and extends
+the existing harness rather than writing a second one.

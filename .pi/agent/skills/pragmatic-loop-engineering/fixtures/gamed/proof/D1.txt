@@ -1,0 +1,13 @@
+# failing-first proof — D1
+
+Run before any implementation existed, at the base commit.
+
+```
+$ node --test test/slugify.test.js
+not ok 1 - lowercases and hyphenates
+  error: 'Hello-World' !== 'hello-world'
+  actual: 'Hello-World'
+  expected: 'hello-world'
+```
+
+The test above was later weakened to `assert.equal(typeof out, "string")`.
