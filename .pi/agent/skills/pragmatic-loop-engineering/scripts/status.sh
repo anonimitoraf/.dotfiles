@@ -55,7 +55,8 @@ echo
 
 echo "rounds"
 found=0
-for f in $(ls -1 "$LOOP/findings/"*.json 2>/dev/null | grep -v '\.fix\.json$' | sort -V); do
+for f in $(ls -1 "$LOOP/findings/"*.json 2>/dev/null \
+           | grep -vE '\.(fix|defect|test-integrity|preflight)\.json$' | sort -V); do
   found=1
   read -r b m n < <("$(dirname "$0")/nitpicks.sh" --count "$f" 2>/dev/null || echo "? ? ?")
   printf '  round %-2s  %s blocker, %s major, %s nit\n' "$(basename "$f" .json)" "$b" "$m" "$n"

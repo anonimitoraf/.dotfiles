@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # One stage of the loop, run inside its own tmux window.
 #
-#   run-stage.sh <label> <model> <role-file> <prompt>
+#   run-stage.sh <label> <model> <thinking|-> <role-csv> <prompt>
+#
+#   thinking   medium | high | low | - (empty or "-" means: use the session default)
+#   role-csv   one or more role files, comma separated, appended in order
 #
 # Run with cwd = the worktree. It exists so the tmux command stays one line, and so the stream /
 # answer / exit-code split lives in one place instead of being re-quoted at every call site:
@@ -10,17 +13,20 @@
 #   stderr -> logs/<label>.log         the live stream: text, thinking, tool calls, results
 #   exit   -> state/<label>.exit       the only completion signal the loop trusts
 #
-# The live stream comes from the vendored stream-output extension (see extensions/).
-# PL_STREAM controls it: "all" (default), "message,tools" (quieter), or "off".
+# Extensions are disabled except the vendored stream-output one: no stage needs plannotator,
+# context-mode, rtk, subagents or MCP, and loading them costs ~2s of startup and extra prompt
+# weight on every stage.
 #
+# PL_STREAM controls the stream: "all" (default), "message,tools" (quieter), or "off".
 # A heartbeat prints every 15s when the log stops growing, so a long silent provider call never
 # looks like a hung pane.
 set -uo pipefail
 
-LABEL=${1:?usage: run-stage.sh <label> <model> <role-file> <prompt>}
+LABEL=${1:?usage: run-stage.sh <label> <model> <thinking|-> <role-csv> <prompt>}
 MODEL=${2:?}
-ROLE=${3:?}
-PROMPT=${4:?}
+THINKING=${3:-}
+ROLES=${4:?}
+PROMPT=${5:?}
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 EXT="$HERE/../extensions/stream-output.ts"
@@ -40,14 +46,18 @@ fi
 
 {
   printf '\033[1m== %s ==\033[0m\n' "$LABEL"
-  printf '\033[90mmodel %s\033[0m\n\n' "$MODEL"
+  printf '\033[90mmodel %s%s\033[0m\n\n' "$MODEL" "${THINKING:+ · thinking $THINKING}"
 } >&2
 
-args=(-p --model "$MODEL" --session-dir "$LOOP/state/sessions" --name "$LABEL"
-      --append-system-prompt "$ROLE")
-if [ "$STREAM" != "off" ]; then
-  args+=(-e "$EXT" --stream="$STREAM")
-fi
+args=(-p --no-extensions -e "$EXT" --model "$MODEL"
+      --session-dir "$LOOP/state/sessions" --name "$LABEL")
+[ -n "$THINKING" ] && [ "$THINKING" != "-" ] && args+=(--thinking "$THINKING")
+[ "$STREAM" != "off" ] && args+=(--stream="$STREAM")
+
+IFS=',' read -ra role_files <<< "$ROLES"
+for r in "${role_files[@]}"; do
+  [ -n "$r" ] && args+=(--append-system-prompt "$r")
+done
 
 # stderr is teed so the pane fills live *and* the log keeps a copy. Process substitution keeps
 # stdout and stderr separate: the answer file stays clean while the stream stays visible.

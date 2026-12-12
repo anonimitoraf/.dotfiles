@@ -39,7 +39,8 @@ START="$BASE"
 OUT="$LOOP/signoff.md"
 RUNS="$LOOP/runs/$SHA"
 
-mapfile -t findings_files < <(ls -1 "$LOOP/findings/"*.json 2>/dev/null | grep -v '\.fix\.json$' | sort -V)
+mapfile -t findings_files < <(ls -1 "$LOOP/findings/"*.json 2>/dev/null \
+  | grep -vE '\.(fix|defect|test-integrity|preflight)\.json$' | sort -V)
 NITS=$("$HERE/nitpicks.sh" --nits "${findings_files[@]}" --md 2>/dev/null || echo "_no findings recorded_")
 
 {

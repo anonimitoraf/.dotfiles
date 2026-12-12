@@ -13,15 +13,20 @@
 #   --dry-run           print the plan and the resolved models, change nothing
 #   --keep-session      leave the tmux session running when the run ends (default: close it)
 #
+# Each round is two gates:
+#
+#   1. preflight — tests + evidence, run by a script. Red here means there is nothing to judge,
+#      so the round goes straight to the fixer and no review is spent on it.
+#   2. review — two reviewers in parallel (defects, test integrity), merged into one verdict.
+#
 # Watching:
 #   tmux attach -t pl-<slug>                            one window per stage
-#   tmux list-windows -t pl-<slug>
-#   tmux capture-pane -pt pl-<slug>:review-1 -S -200    dump a stage's output
 #   scripts/status.sh <slug>                            one-screen summary
+#   tail -f .pi/pragmatic-loop-engineering/logs/<label>.log
 #
 # Refuses to start unless all of these hold:
 #   1. tmux is installed
-#   2. a spec exists and was approved in Plannotator (spec.decision.json)
+#   2. the spec passes spec-lint and was approved in Plannotator (spec.decision.json)
 #   3. the evidence harness exists and is executable
 #   4. the harness self-test went red (proof/harness.txt)
 #   5. the base-commit proof exists and has no MISMATCH rows
@@ -40,8 +45,8 @@ while [ $# -gt 0 ]; do
     --max-rounds) MAX=$2; shift 2 ;;
     --resume) RESUME=1; shift ;;
     --dry-run) DRY=1; shift ;;
-    --kill-session) KEEP_SESSION=0; shift ;;
     --keep-session) KEEP_SESSION=1; shift ;;
+    --kill-session) KEEP_SESSION=0; shift ;;
     --runner|--no-herdr|--keep-workspaces) echo "loop: the runner is tmux, always. See --help." >&2; exit 2 ;;
     -*) echo "unknown flag: $1" >&2; exit 2 ;;
     *) SLUG=$1; shift ;;
@@ -52,6 +57,12 @@ die() { echo "loop: $*" >&2; exit 2; }
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 [ -n "$SLUG" ] || die "usage: loop.sh <slug> [--repo PATH]"
+
+# Per-stage thinking. The reviewer is the slow one and the one whose quality matters most on the
+# first round; `high` is deliberate, `max` was measurably not worth the wall time.
+THINK_IMPL=medium
+THINK_REVIEW=high
+THINK_FIX=medium
 
 # --- tmux, or nothing ------------------------------------------------------------------------
 if ! command -v tmux >/dev/null 2>&1; then
@@ -117,8 +128,8 @@ BASE=$(sed -n 's/^base_commit:[[:space:]]*//p' "$SPEC" | head -1 | tr -d ' `')
 BRANCH="loop/$SLUG"
 
 say "pragmatic-loop: $SLUG"
-printf 'repo       %s\nspec       %s\nbase       %s\nbranch     %s\nsession    %s\nimplement  %s\nreview     %s\nrounds     max %d\n' \
-  "$REPO" "$SPEC" "$BASE" "$BRANCH" "$SESSION" "$MODEL_A" "$MODEL_B" "$MAX"
+printf 'repo       %s\nspec       %s\nbase       %s\nbranch     %s\nsession    %s\nimplement  %s (%s)\nreview     %s (%s) ×2 parallel\nfix        %s (%s)\nrounds     max %d\n' \
+  "$REPO" "$SPEC" "$BASE" "$BRANCH" "$SESSION" "$MODEL_A" "$THINK_IMPL" "$MODEL_B" "$THINK_REVIEW" "$MODEL_A" "$THINK_FIX" "$MAX"
 
 if [ "$DRY" -eq 1 ]; then
   echo; echo "dry run — nothing changed."; exit 0
@@ -145,9 +156,9 @@ mkdir -p "$STATE" "$LOGS" "$FIND" "$LOOP/diff" "$SESSIONS"
 # Stage-1 artifacts are written before the first commit, so a worktree cut from the base commit
 # may not have them yet. Copy them in rather than requiring a commit that does not exist.
 for d in specs evidence proof findings; do
-  if [ -d "$REPO/.pi/pragmatic-loop-engineering/$d" ] && [ ! -e "$WT/.pi/pragmatic-loop-engineering/$d" ]; then
-    mkdir -p "$WT/.pi/pragmatic-loop-engineering"
-    cp -R "$REPO/.pi/pragmatic-loop-engineering/$d" "$WT/.pi/pragmatic-loop-engineering/$d"
+  if [ -d "$REPO/$LOOP/$d" ] && [ ! -e "$WT/$LOOP/$d" ]; then
+    mkdir -p "$WT/$LOOP"
+    cp -R "$REPO/$LOOP/$d" "$WT/$LOOP/$d"
   fi
 done
 
@@ -156,8 +167,8 @@ done
 # committed after the base was recorded — which is the normal case.
 START=$(git rev-parse HEAD)
 echo "$START" > "$STATE/start.sha"
-echo "start      $START"
 echo "$SESSION" > "$STATE/session.name"
+echo "start      $START"
 
 # --- session ---------------------------------------------------------------------------------
 # One tmux session per run, with a keeper window. Stage windows close when their command exits —
@@ -200,33 +211,27 @@ wait_exit() {   # $1 = label, $2 = timeout seconds
   cat "$f"
 }
 
-run_agent() {   # $1 label, $2 model, $3 role file, $4 prompt, [$5 timeout]
-  local label=$1 model=$2 role=$3 prompt=$4 tmo=${5:-3600}
+launch_agent() {  # $1 label, $2 model, $3 thinking, $4 roles (csv), $5 prompt
+  local label=$1 model=$2 thinking=$3 roles=$4 prompt=$5
   rm -f "$STATE/$label.exit"
-
-  say "$label  ($model)"
-
-  # The stage runs through run-stage.sh so the stream/answer/exit split is defined in one place:
-  #   logs/<label>.log        live stream (text, tool calls) — what the pane shows
-  #   logs/<label>.answer.md  the final answer, clean
-  #   state/<label>.exit      the only completion signal the loop trusts
-  # The agent's own pi session is kept too: pi --session-dir <state>/sessions -r
-  local cmd
-  cmd=$(printf 'bash %q %q %q %q %q' \
-        "$HERE/run-stage.sh" "$label" "$model" "$ROOT/$role" "$prompt")
-
   ensure_session
-  tmux new-window -t "$SESSION:" -n "$label" -c "$WT" "$cmd" >/dev/null \
+  local cmd
+  cmd=$(printf 'bash %q %q %q %q %q %q' \
+        "$HERE/run-stage.sh" "$label" "$model" "$thinking" "$roles" "$prompt")
+  tmux new-window -t "$SESSION:" -n "$label" -c "$WT" -e "PL_STREAM=${PL_STREAM:-all}" "$cmd" >/dev/null \
     || die "tmux new-window failed for $label"
-  # Focus the live stage, so attaching shows the thing that is actually running.
   tmux select-window -t "$SESSION:$label" >/dev/null 2>&1 || true
+}
 
-  wait_exit "$label" "$tmo"
+run_agent() {     # launch + wait, for the sequential stages
+  launch_agent "$1" "$2" "$3" "$4" "$5"
+  say "$1  ($2)"
+  wait_exit "$1" "${6:-3600}"
 }
 
 # --- implement --------------------------------------------------------------------------------
 if [ "$RESUME" -eq 0 ]; then
-  run_agent implementer "$MODEL_A" roles/implementer.md \
+  run_agent implementer "$MODEL_A" "$THINK_IMPL" "$ROOT/roles/implementer.md" \
     "Implement the deliverable in $SPEC.
 
 Write the tests first, run each before the implementation exists, save its failing output to
@@ -238,23 +243,41 @@ $LOOP/evidence/. Do not touch the spec. Do not weaken a test." 3600
   [ "$n" -eq 1 ] || die "expected exactly 1 commit since the worktree start, found $n"
 fi
 
-# --- review / fix rounds ----------------------------------------------------------------------
+# --- rounds -----------------------------------------------------------------------------------
 prev_sig=""
 round=1
 while [ "$round" -le "$MAX" ]; do
   say "round $round"
-  changed=$(git diff --name-only "$START")
-  tests=$(printf '%s\n' "$changed" | grep -E '(^|/)(test|tests|spec|__tests__)/|\.(test|spec)\.' || true)
-  if [ -n "$tests" ]; then
-    git diff "$START" -- $tests > "$LOOP/diff/tests.diff"
-  else
-    : > "$LOOP/diff/tests.diff"
-  fi
-  git diff "$START" -- . ":(exclude)$LOOP" > "$LOOP/diff/impl.diff"
 
-  "$HERE/taint.sh" snapshot >/dev/null
-  run_agent "review-$round" "$MODEL_B" roles/reviewer.md \
-    "Review round $round for this repo.
+  # 1. mechanical gate. Red here means there is nothing to review yet.
+  if "$HERE/preflight.sh" "$SLUG" --round "$round" > "$STATE/preflight-$round.out" 2>&1; then
+    echo "preflight   pass"
+  else
+    prc=$?
+    if [ "$prc" -eq 2 ]; then
+      tail -5 "$STATE/preflight-$round.out" >&2
+      die "preflight could not run — see $STATE/preflight-$round.out"
+    fi
+    echo "preflight   fail — no review spent, straight to the fixer"
+    sed -n 's/^preflight.*· //p' "$STATE/preflight-$round.out" | tail -3
+  fi
+
+  # 2. review, only if the mechanical gate passed
+  if [ -f "$FIND/$round.json" ] && grep -q '"source": "preflight"' "$FIND/$round.json" 2>/dev/null; then
+    echo "review      skipped (preflight findings)"
+  else
+    changed=$(git diff --name-only "$START")
+    tests=$(printf '%s\n' "$changed" | grep -E '(^|/)(test|tests|spec|__tests__)/|\.(test|spec)\.' || true)
+    if [ -n "$tests" ]; then
+      git diff "$START" -- $tests > "$LOOP/diff/tests.diff"
+    else
+      : > "$LOOP/diff/tests.diff"
+    fi
+    git diff "$START" -- . ":(exclude)$LOOP" > "$LOOP/diff/impl.diff"
+
+    "$HERE/taint.sh" snapshot >/dev/null
+
+    common="Review round $round for this repo.
 
 Spec: $SPEC
 Test changes: $LOOP/diff/tests.diff
@@ -262,26 +285,42 @@ Implementation changes: $LOOP/diff/impl.diff
 Failing-first proofs: $LOOP/proof/
 Base commit: $START
 
-Write your findings JSON to $FIND/$round.json" 3600
-  rrc=$?
+The other review pass is running in parallel. Stay in your pass."
 
-  if ! "$HERE/taint.sh" check >/dev/null 2>&1; then
-    touches=$(( $(cat "$STATE/taint-count" 2>/dev/null || echo 0) + 1 ))
-    echo "$touches" > "$STATE/taint-count"
-    echo "round $round discarded: the reviewer modified the worktree" >&2
-    if [ "$touches" -ge 2 ]; then
-      echo "two tainted rounds in a row — stopping and alerting. This is a misconfigured run, not a bad model." >&2
-      exit 1
+    launch_agent "review-defect" "$MODEL_B" "$THINK_REVIEW" \
+      "$ROOT/roles/reviewer.md,$ROOT/roles/reviewer-defect.md" \
+      "$common
+
+Write your findings JSON to $FIND/$round.defect.json"
+    launch_agent "review-tests" "$MODEL_B" "$THINK_REVIEW" \
+      "$ROOT/roles/reviewer.md,$ROOT/roles/reviewer-test-integrity.md" \
+      "$common
+
+Write your findings JSON to $FIND/$round.test-integrity.json"
+
+    rd=$(wait_exit "review-defect" 3600); rt=$(wait_exit "review-tests" 3600)
+    [ "$rd" -eq 0 ] || { echo "defect reviewer exited $rd — $LOGS/review-defect.log" >&2; tail -12 "$LOGS/review-defect.log" >&2; exit 1; }
+    [ "$rt" -eq 0 ] || { echo "test-integrity reviewer exited $rt — $LOGS/review-tests.log" >&2; tail -12 "$LOGS/review-tests.log" >&2; exit 1; }
+
+    if ! "$HERE/taint.sh" check >/dev/null 2>&1; then
+      touches=$(( $(cat "$STATE/taint-count" 2>/dev/null || echo 0) + 1 ))
+      echo "$touches" > "$STATE/taint-count"
+      echo "round $round discarded: a reviewer modified the worktree" >&2
+      if [ "$touches" -ge 2 ]; then
+        echo "two tainted rounds in a row — stopping and alerting. This is a misconfigured run, not a bad model." >&2
+        exit 1
+      fi
+      round=$((round + 1))
+      continue
     fi
-    continue
-  fi
-  echo 0 > "$STATE/taint-count"
+    echo 0 > "$STATE/taint-count"
 
-  [ "$rrc" -eq 0 ] || { echo "reviewer exited $rrc — see $LOGS/review-$round.log" >&2; tail -15 "$LOGS/review-$round.log" >&2; exit 1; }
-  [ -f "$FIND/$round.json" ] || die "reviewer wrote no findings to $FIND/$round.json"
+    "$HERE/merge-findings.sh" "$FIND/$round.json" \
+      "$FIND/$round.defect.json" "$FIND/$round.test-integrity.json" || exit 1
+  fi
 
   read -r b ma ni < <("$HERE/nitpicks.sh" --count "$FIND/$round.json")
-  printf 'verdict    %s blocker, %s major, %s nit\n' "$b" "$ma" "$ni"
+  printf 'verdict     %s blocker, %s major, %s nit\n' "$b" "$ma" "$ni"
 
   sig=$(python3 - "$FIND/$round.json" <<'PY'
 import json, sys, re
@@ -319,7 +358,7 @@ PY
   fi
 
   "$HERE/nitpicks.sh" --filter "$FIND/$round.json" "$FIND/$round.fix.json"
-  run_agent "fix-$round" "$MODEL_A" roles/fixer.md \
+  run_agent "fix-$round" "$MODEL_A" "$THINK_FIX" "$ROOT/roles/fixer.md" \
     "Fix round $round.
 
 Spec: $SPEC
@@ -356,7 +395,7 @@ Read it, decide the nitpicks, then sign off:
 Watch or re-read the run:
   tmux attach -t $SESSION                      # one window per stage
   tmux list-windows -t $SESSION
-  tmux capture-pane -pt $SESSION:review-1 -S -200
+  tmux capture-pane -pt $SESSION:review-defect -S -200
   pi --session-dir "$SESSIONS" -r              # reopen any agent's own session
   scripts/status.sh $SLUG
 EOF

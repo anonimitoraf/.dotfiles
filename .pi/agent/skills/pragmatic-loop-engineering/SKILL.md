@@ -24,7 +24,9 @@ Stop and tell the human if any of these is true:
 4. No evidence plan, or a row whose harness does not exist → no code.
 5. A bootstrapped harness that never produced a red result → no loop.
 6. `~/.config/pragmatic-loop-engineering/config.json` has no `reviewerModel` → no review.
-7. A round cannot exit while a `blocker` or `major` is open.
+7. A round cannot exit while a `blocker` or `major` is open — and a green preflight is not a
+   review: the mechanical gate only buys the right to skip a review, never the right to skip it
+   for a round that passed it.
 8. The fixer never sees a `nit`.
 9. A test that never failed before the code existed is unproven — say so, don't count it.
 10. Nothing is pushed or merged before the human signs off.
@@ -39,7 +41,7 @@ Stop and tell the human if any of these is true:
 | 3 | Write tests that fail without the work, record each failure | agent | `.pi/pragmatic-loop-engineering/proof/<row>.txt` |
 | 4 | Implement until those tests pass | agent | working tree |
 | 5 | First commit | agent | one commit on `loop/<slug>` |
-| 6 | Strict review — code and tests only | separate `pi` process, different model | `.pi/pragmatic-loop-engineering/findings/<n>.json` |
+| 6 | Strict review — two passes in parallel: defects, and test integrity | separate `pi` processes, different model | `.pi/pragmatic-loop-engineering/findings/<n>.json` |
 | 7 | Fix blockers + majors, then `git commit --amend` | agent | amended commit |
 | 8 | Repeat 6–7, max 3 rounds | — | `.pi/pragmatic-loop-engineering/findings/` |
 | 9 | Capture evidence from the final commit | script | `.pi/pragmatic-loop-engineering/runs/<sha>/` |
@@ -66,6 +68,21 @@ pi --session-dir .pi/pragmatic-loop-engineering/state/sessions -r  # reopen an a
 Each stage's exit code is written to `.pi/pragmatic-loop-engineering/state/<label>.exit`; the loop polls that
 file rather than inferring completion from terminal state. tmux's job is placement and
 visibility, not control flow.
+
+Each round is two gates, in this order:
+
+1. **preflight** — `scripts/preflight.sh` runs the test suite and the evidence harness. Red here
+   means there is nothing to judge yet, so the round goes **straight to the fixer** and no review
+   is spent on it. This is where most of the speed comes from: a review is for judgement, not for
+   discovering that `npm test` is red.
+2. **review** — two passes launched **in parallel** in two windows: `review-defect` and
+   `review-tests`. They share `roles/reviewer.md` and differ in the pass file. `merge-findings.sh`
+   combines them into `findings/<round>.json`, conservative about DoD coverage and recomputing
+   counts rather than averaging.
+
+Thinking level is per stage: implementer `medium`, reviewer `high`, fixer `medium`. Extensions are
+disabled for every stage except the vendored `stream-output`, which saves startup and prompt
+weight and keeps the tool surface small.
 
 You can watch a stage work. Each stage runs through `scripts/run-stage.sh`, which splits three
 things that are usually tangled:

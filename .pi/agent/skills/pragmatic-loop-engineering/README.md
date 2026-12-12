@@ -73,13 +73,14 @@ decision.
 |---|---|
 | `SKILL.md` | the contract the agent loads: stages, refusals, severity, what to check |
 | `roles/specifier.md` | stage 1: investigate, then interrogate the task until nothing is vague |
+| `roles/reviewer{,-defect,-test-integrity}.md` | shared review rules, then the two parallel passes |
 | `roles/*.md` | the four role prompts; implementer/reviewer/fixer each run as their own `pi` process |
 | `templates/spec.md` | the spec: DoD table, evidence plan, severity, round log |
 | `templates/repo-layout.md` | the uniform per-repo tree and the `run.sh` contract |
 | `templates/evidence/` | Playwright / curl / psql capture skeletons |
 | `extensions/stream-output.ts` | vendored: streams text/thinking/tools to stderr, so `-p` can be watched |
 | `templates/findings.json` | JSON schema for reviewer output |
-| `scripts/` | `init`, `spec-lint`, `spec-review`, `discover-tests`, `selftest-harness`, `loop`, `status`, `taint`, `capture-evidence`, `base-proof`, `nitpicks`, `signoff`, `config` |
+| `scripts/` | `init`, `spec-lint`, `spec-review`, `discover-tests`, `selftest-harness`, `loop`, `run-stage`, `preflight`, `merge-findings`, `status`, `taint`, `capture-evidence`, `base-proof`, `nitpicks`, `signoff`, `config` |
 | `fixtures/gamed/` | a deliberately gamed test suite, used by `reviewer-selftest.sh` |
 
 `~/.config/pragmatic-loop-engineering/config.json` holds `reviewerModel` and
@@ -90,12 +91,13 @@ decision.
 | check | catches |
 |---|---|
 | `spec-lint.sh` | a spec with an open question, an unowned edge case, an artifact-less claim |
+| `preflight.sh` | a round where the tests or the evidence are already red — skipped, not reviewed |
 | failing-first proof (`proof/<row>.txt`) | a test that never failed is a wish |
 | harness self-test (`proof/harness.txt`) | a runner that cannot report red |
 | base-commit proof (`proof/base-proof.txt`) | a "new" row that already passed before the work |
 | taint check | a reviewer that edits what it is judging |
 | amend-in-place | a commit pile that hides the actual change |
-| `reviewer-selftest.sh` | a reviewer that passes a gamed suite |
+| `reviewer-selftest.sh` | a review pipeline that passes a gamed suite |
 
 ## Self-tests
 

@@ -5,6 +5,7 @@
 #
 #   --check-only  verify an existing runs/<sha>/ instead of capturing
 #   --base        capture into runs/base-<short sha>/ for the stage-1 proof of determinism
+#   --preflight   capture into runs/preflight-<short sha>/ for the cheap gate before a review
 #
 # Rules this enforces, because they are the ones that get skipped:
 #   - the tree must be committed. Evidence for uncommitted code is evidence of nothing, and the
@@ -23,6 +24,7 @@ while [ $# -gt 0 ]; do
     --repo) REPO=$2; shift 2 ;;
     --check-only) MODE=check; shift ;;
     --base) MODE=base; shift ;;
+    --preflight) MODE=preflight; shift ;;
     -*) echo "unknown flag: $1" >&2; exit 2 ;;
     *) SLUG=$1; shift ;;
   esac
@@ -41,8 +43,9 @@ git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { echo "not a git repo: $R
 SHA=$(git -C "$REPO" rev-parse HEAD)
 
 case "$MODE" in
-  base) OUT="$LOOP/runs/base-$(git -C "$REPO" rev-parse --short HEAD)" ;;
-  *)    OUT="$LOOP/runs/$SHA" ;;
+  base)      OUT="$LOOP/runs/base-$(git -C "$REPO" rev-parse --short HEAD)" ;;
+  preflight) OUT="$LOOP/runs/preflight-$(git -C "$REPO" rev-parse --short HEAD)" ;;
+  *)         OUT="$LOOP/runs/$SHA" ;;
 esac
 
 if [ "$MODE" != check ]; then
