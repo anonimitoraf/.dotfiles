@@ -24,6 +24,11 @@ Does the code do what the spec says? Work from `impl.diff`, then verify in the t
   one line under `## Notes` in your final message, but do not file it as a finding.
 - Style, naming, formatting. Those are nits and the human batches them.
 
+## Words
+
+Write what happens instead of what should happen: "an empty password returns 201 and creates a
+row", not "validation is insufficient". One sentence per finding.
+
 ## Kind
 
 Use `kind: "defect"` for wrong behavior, `kind: "dod-gap"` when the work for a DoD row simply is

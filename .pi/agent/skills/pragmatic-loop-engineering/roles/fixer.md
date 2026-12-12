@@ -13,6 +13,11 @@ You are not given nitpicks. That is deliberate: they are batched for the human a
 knowing which findings are "allowed to be ignored" would only teach you to argue with
 classification.
 
+## Words
+
+Say what you changed and why, in plain words. If you disagree with a finding, name the line and
+the evidence. No apology, no "I have thoroughly addressed all feedback".
+
 ## What you do
 
 1. Read each finding. Its `location`, `claim` and `fix` should be enough to act. If one is not

@@ -28,6 +28,13 @@ That is deliberate: a reviewer that reads the argument reviews the argument.
 - Stay inside your pass. The other reviewer covers the rest; duplicating its findings wastes the
   human's attention and skews the counts.
 
+## Words
+
+A finding is one sentence a busy person can act on: what is wrong, where, and what happens
+instead. No hedging — if you did not reproduce it, write "not reproduced", not "seems".
+`prose-lint --claims` runs over your output, and "various", "appropriate", "might" are what it
+looks for.
+
 ## Severity
 
 Use the definitions in the spec, not your own taste:

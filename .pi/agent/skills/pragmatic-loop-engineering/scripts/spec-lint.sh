@@ -8,9 +8,14 @@
 # DoD row has an artifact and an evidence-plan line, every assumption carries a confidence, and
 # no open question is left hanging.
 #
+# Words are part of it: prose-lint.sh runs over the spec too. Filler ("robust", "leverage") and
+# vague quantities inside a requirement or a DoD row ("various", "appropriate", "etc.") are gaps,
+# not style — a row you cannot act on is a row you cannot test.
+#
 # Exit 0 = ready to present. Exit 1 = not ready (each gap is printed). Exit 2 = cannot read.
 set -uo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
 ARG=${1:?usage: spec-lint.sh <slug|path> [--repo PATH]}
 REPO=$(pwd)
 shift || true
@@ -29,10 +34,16 @@ case "$ARG" in
 esac
 [ -f "$SPEC" ] || { echo "no spec: $SPEC" >&2; exit 2; }
 
-python3 - "$SPEC" <<'PY'
+# Words are part of readiness, not decoration: prose-lint runs first and its verdict becomes one
+# more gap below. A row full of "various"/"appropriate" is a row nobody can test.
+PROSE_OUT=$("$HERE/prose-lint.sh" "$SPEC" 2>&1); PROSE_RC=$?
+
+python3 - "$SPEC" "$PROSE_RC" "$PROSE_OUT" <<'PY'
 import sys, re, pathlib
 
 path = pathlib.Path(sys.argv[1])
+prose_rc, prose_out = sys.argv[2], sys.argv[3]
+
 text = path.read_text()
 lines = text.splitlines()
 low = text.lower()
@@ -159,6 +170,11 @@ for name in ("Out of scope", "Interfaces", "Non-functional", "Severity contract"
     body = section(name)
     if body is not None and not [l for l in body if l.strip() and not l.strip().startswith(">")]:
         problems.append(f"## {name} is empty")
+
+if prose_rc != "0":
+    worse = [l for l in prose_out.splitlines() if l.startswith("!")]
+    problems.append("filler or vague wording — " + (worse[0].split(": ", 1)[-1] if worse else "")
+                    + f" ({len(worse)} line(s); run scripts/prose-lint.sh {path})")
 
 print(f"spec: {path}")
 print(f"  requirements {len(req_ids)} · DoD {len(dod_ids)} · edge cases {len(edge_items)} · "

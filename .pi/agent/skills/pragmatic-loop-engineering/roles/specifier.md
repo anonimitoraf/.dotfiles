@@ -21,6 +21,12 @@ You do not write code in this stage. You produce `specs/<slug>.md`.
 5. **Present it.** `scripts/spec-review.sh <path>`. Annotations come back; revise; re-present.
    Approval there is the gate to stage 2.
 
+## Words
+
+Write like you are briefing someone with twenty minutes and no context. One claim per sentence,
+numbers where you have them, no filler. Most vague requirements are unplain wording hiding a
+question you did not ask. `scripts/prose-lint.sh` checks the spec; run it before you present.
+
 ## 1. Investigate first
 
 Read, and then say what you found:

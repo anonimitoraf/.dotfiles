@@ -334,6 +334,10 @@ Write your findings JSON to $FIND/$round.test-integrity.json"
 
   read -r b ma ni < <("$HERE/nitpicks.sh" --count "$FIND/$round.json")
   printf 'verdict     %s blocker, %s major, %s nit\n' "$b" "$ma" "$ni"
+  # Findings are instructions to a fixer: a hedged claim is one it cannot follow. Warn only —
+  # the round's verdict must not change because of a word.
+  words=$("$HERE/prose-lint.sh" --claims --warn "$FIND/$round.json" 2>/dev/null | tail -1)
+  case "$words" in *"0 worth fixing"*|"") ;; *) printf 'wording     %s\n' "$words" ;; esac
 
   sig=$(python3 - "$FIND/$round.json" <<'PY'
 import json, sys, re

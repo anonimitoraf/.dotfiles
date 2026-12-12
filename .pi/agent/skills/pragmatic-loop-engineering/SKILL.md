@@ -33,6 +33,22 @@ Stop and tell the human if any of these is true:
 11. Never a second commit: fix rounds `git commit --amend`.
 12. Never assume the round budget. **Ask** (default 1), then pass `--max-rounds <n>`. A run that
     silently gets three rounds is a run where the human lost the cheapest decision they had.
+13. Every artifact a human reads follows **Words** above. Filler is a defect, not a style.
+
+## Words
+
+One standard, every stage, every artifact a human reads: the spec, the proposal, the findings,
+the fix notes, the commit message, the sign-off page, and your replies in chat.
+
+- One idea per sentence. If it needs a semicolon, it is two sentences.
+- Concrete nouns, real numbers. "rejects an empty password with 400" beats "handles invalid
+  input gracefully".
+- No filler: comprehensive, robust, seamless, leverage, various, appropriate, as needed, etc.
+- No hedging in a claim. "seems", "might", "possibly" are how a reviewer avoids being wrong.
+- No preamble, no praise, no apology, no restating the question. Say the thing, then stop.
+
+`scripts/prose-lint.sh` is the mechanical half of this: `spec-lint` runs it on the spec, the
+proposal renderer runs it on the proposal, and the loop reports it on findings. The rest is on you.
 
 ## Pipeline
 
@@ -57,8 +73,8 @@ where it is decided.
 
 Every stage is its own `pi` process in its own **tmux window**, inside one session named
 `pl-<slug>`. That is the only runtime this skill has. `loop.sh` refuses to start if tmux is
-missing and tells the human to install it — there is deliberately no fallback runner, because a
-run you cannot watch is a run where you stop being the engineer.
+missing and tells the human to install it. There is no fallback runner: a run you cannot watch is
+not this loop.
 
 ```bash
 tmux attach -t pl-<slug>                          # live, one window per stage

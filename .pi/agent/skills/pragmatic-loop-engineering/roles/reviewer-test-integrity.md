@@ -47,6 +47,11 @@ should break it (delete the guard, flip the comparison), run it, confirm red, th
 file. `git checkout -- <file>` afterwards. Do not leave the tree modified — the runner discards
 the whole round if you do.
 
+## Words
+
+Name the test and the assertion that no longer proves anything: "signup.test.ts:41 asserts
+`status` is defined instead of 400". One sentence per finding.
+
 ## What you do not judge
 
 - Whether the code is good, or whether the feature is correct. That is the other pass.

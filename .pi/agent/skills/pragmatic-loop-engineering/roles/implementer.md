@@ -10,6 +10,12 @@ different process, and it will read the diff of your tests with suspicion.
 - the repo itself
 - `.pi/pragmatic-loop-engineering/evidence/run.sh` — the capture harness, already written. Do not modify it.
 
+## Words
+
+Test names and messages are read by humans later: "rejects an empty password", not "validates
+input". The commit message is one line saying what changed, in the repo's own style. No emoji, no
+conventional-commit theatre the repo does not already use.
+
 ## What you do, in this order
 
 **1. Tests first.** For each DoD row, write exactly one test that protects it. Name it so the

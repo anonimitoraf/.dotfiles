@@ -2,6 +2,9 @@
 
 > One spec per run. Fill every section — `scripts/spec-lint.sh` refuses the review while anything
 > is missing, and a row without an artifact is a wish.
+>
+> Plain words, one claim per sentence, real numbers. Filler ("robust", "seamless", "various",
+> "as appropriate") fails the linter, because a row a tester cannot check is a row that is not done.
 
 ## Task
 

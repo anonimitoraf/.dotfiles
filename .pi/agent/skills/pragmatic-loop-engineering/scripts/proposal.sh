@@ -31,6 +31,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$REPO" || exit 2
 LOOP=.pi/pragmatic-loop-engineering
 SPEC="$LOOP/specs/$SLUG.md"
@@ -309,6 +310,12 @@ w("")
 pathlib.Path(out_path).write_text("\n".join(o) + "\n")
 print(f"wrote {out_path} ({len(rows)} DoD rows, {len(reqs)} requirements)")
 PY
+
+# The proposal is the readable form, so it gets the same standard as everything else. Warnings,
+# not a gate: the spec already had to pass spec-lint to get here.
+if [ -x "$HERE/prose-lint.sh" ]; then
+  "$HERE/prose-lint.sh" --warn "$OUT" 2>&1 | tail -4 >&2 || true
+fi
 
 if [ "$PRINT" -eq 1 ]; then
   cat "$OUT"

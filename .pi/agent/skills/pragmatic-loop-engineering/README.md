@@ -87,6 +87,7 @@ config sets what gets offered; it is never assumed silently.
 | path | what it is |
 |---|---|
 | `SKILL.md` | the contract the agent loads: stages, refusals, severity, what to check |
+| `scripts/prose-lint.sh` | the words gate: filler fails, vague quantities fail in a requirement or a finding |
 | `roles/specifier.md` | stage 1: investigate, then interrogate the task until nothing is vague |
 | `roles/reviewer{,-defect,-test-integrity}.md` | shared review rules, then the two parallel passes |
 | `roles/*.md` | the four role prompts; implementer/reviewer/fixer each run as their own `pi` process |
@@ -120,6 +121,7 @@ extension, which is both faster and a smaller tool surface for an agent that is 
 | check | catches |
 |---|---|
 | `spec-lint.sh` | a spec with an open question, an unowned edge case, an artifact-less claim |
+| `prose-lint.sh` | filler ("robust", "leverage") or vague quantities ("various", "etc.") in a spec, a proposal, or a reviewer's findings |
 | `preflight.sh` | a round where the tests or the evidence are already red — skipped, not reviewed |
 | failing-first proof (`proof/<row>.txt`) | a test that never failed is a wish |
 | harness self-test (`proof/harness.txt`) | a runner that cannot report red |
