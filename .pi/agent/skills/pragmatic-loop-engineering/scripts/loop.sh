@@ -8,7 +8,12 @@
 #   loop.sh <slug> [options]
 #
 #   --repo <path>       repo to work in (default: cwd)
-#   --max-rounds <n>    default 3, and 3 is the ceiling the skill is designed around
+#   --max-rounds <n>    how many FIX rounds to allow: review, then n × (fix, re-review).
+#                       Default 1, or `maxRounds` from the config — so the default run is one
+#                       review, at most one fix, one re-review.
+#                       The human is asked for this at the start of every run — see SKILL.md
+#                       stage 0. Anything above 3 usually means the deliverable is too big.
+#   --no-signoff        render the sign-off page but do not open Plannotator for it
 #   --resume            continue an existing run: skip the implementer, keep the commit
 #   --dry-run           print the plan and the resolved models, change nothing
 #   --keep-session      leave the tmux session running when the run ends (default: close it)
@@ -38,7 +43,7 @@ set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 
-REPO=$(pwd); SLUG=""; MAX=3; DRY=0; RESUME=0; KEEP_SESSION=0
+REPO=$(pwd); SLUG=""; MAX=""; DRY=0; RESUME=0; KEEP_SESSION=0; SIGNOFF_UI=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo) REPO=$2; shift 2 ;;
@@ -47,6 +52,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift ;;
     --keep-session) KEEP_SESSION=1; shift ;;
     --kill-session) KEEP_SESSION=0; shift ;;
+    --no-signoff) SIGNOFF_UI=0; shift ;;
     --runner|--no-herdr|--keep-workspaces) echo "loop: the runner is tmux, always. See --help." >&2; exit 2 ;;
     -*) echo "unknown flag: $1" >&2; exit 2 ;;
     *) SLUG=$1; shift ;;
@@ -89,7 +95,14 @@ SPEC="$LOOP/specs/$SLUG.md"
 STATE="$LOOP/state"; LOGS="$LOOP/logs"; FIND="$LOOP/findings"; SESSIONS="$STATE/sessions"
 mkdir -p "$STATE" "$LOGS" "$FIND" "$LOOP/diff" "$SESSIONS"
 
-[ "$MAX" -le 3 ] || die "max-rounds is capped at 3 — a fourth round means the deliverable was too big"
+# Default 1: a second round is a decision the human makes, not something the loop assumes.
+[ -n "$MAX" ] || MAX=$("$HERE/config.sh" get maxRounds 2>/dev/null || echo 1)
+case "$MAX" in ''|*[!0-9]*) die "--max-rounds must be a positive integer, got '$MAX'" ;; esac
+[ "$MAX" -ge 0 ] || die "--max-rounds must be 0 or more"
+[ "$MAX" -le 3 ] || echo "note: $MAX fix rounds requested. Above 3 usually means the deliverable should be split." >&2
+# A "fix round" is a fix plus the re-review that checks it, so a budget of n allows n+1 reviews.
+# Budget 0 is legal and means a single review with no repair loop.
+ROUNDS=$((MAX + 1))
 [ -f "$SPEC" ] || die "no spec: $SPEC"
 
 if tmux has-session -t "$SESSION" 2>/dev/null; then
@@ -128,8 +141,8 @@ BASE=$(sed -n 's/^base_commit:[[:space:]]*//p' "$SPEC" | head -1 | tr -d ' `')
 BRANCH="loop/$SLUG"
 
 say "pragmatic-loop: $SLUG"
-printf 'repo       %s\nspec       %s\nbase       %s\nbranch     %s\nsession    %s\nimplement  %s (%s)\nreview     %s (%s) ×2 parallel\nfix        %s (%s)\nrounds     max %d\n' \
-  "$REPO" "$SPEC" "$BASE" "$BRANCH" "$SESSION" "$MODEL_A" "$THINK_IMPL" "$MODEL_B" "$THINK_REVIEW" "$MODEL_A" "$THINK_FIX" "$MAX"
+printf 'repo       %s\nspec       %s\nbase       %s\nbranch     %s\nsession    %s\nimplement  %s (%s)\nreview     %s (%s) ×2 parallel\nfix        %s (%s)\nrounds     up to %d fix round(s) = %d review round(s)\n' \
+  "$REPO" "$SPEC" "$BASE" "$BRANCH" "$SESSION" "$MODEL_A" "$THINK_IMPL" "$MODEL_B" "$THINK_REVIEW" "$MODEL_A" "$THINK_FIX" "$MAX" "$ROUNDS"
 
 if [ "$DRY" -eq 1 ]; then
   echo; echo "dry run — nothing changed."; exit 0
@@ -246,7 +259,7 @@ fi
 # --- rounds -----------------------------------------------------------------------------------
 prev_sig=""
 round=1
-while [ "$round" -le "$MAX" ]; do
+while [ "$round" -le "$ROUNDS" ]; do
   say "round $round"
 
   # 1. mechanical gate. Red here means there is nothing to review yet.
@@ -345,9 +358,9 @@ PY
     break
   fi
 
-  if [ "$round" -ge "$MAX" ]; then
-    say "max rounds reached with $b blocker(s) and $ma major(s) still open"
-    echo "escalating — this is the loop telling you the deliverable was too big:" >&2
+  if [ "$round" -ge "$ROUNDS" ]; then
+    say "round budget spent ($MAX fix round(s), $round review(s)) with $b blocker(s) and $ma major(s) still open"
+    echo "escalating — either the deliverable was too big or the round budget was too small:" >&2
     python3 - "$FIND/$round.json" <<'PY' >&2
 import json, sys
 for f in json.load(open(sys.argv[1])).get("findings", []):
@@ -381,21 +394,42 @@ say "capturing evidence"
 say "rendering sign-off"
 "$HERE/signoff.sh" "$SLUG" --repo "$WT" || exit 1
 
+# The sign-off is a Plannotator review, not a chat message. This blocks until the human decides.
+if [ "$SIGNOFF_UI" -eq 1 ]; then
+  say "waiting for sign-off in Plannotator"
+  "$HERE/spec-review.sh" "$LOOP/signoff.md" --no-lint --title "sign-off: $SLUG" || {
+    echo "sign-off refused or not completed — the run stays open; annotate, fix, resume" >&2
+    exit 1
+  }
+else
+  echo "sign-off page rendered; --no-signoff so Plannotator was not opened"
+fi
+
 SHA=$(git rev-parse HEAD)
 cat <<EOF
 
 The loop is done. Nothing has been pushed.
   commit    $SHA
-  evidence  $LOOP/runs/$SHA/
-  signoff   $LOOP/signoff.md
+  evidence  $(cd "$WT" && pwd -P)/$LOOP/runs/$SHA/
+  signoff   $(cd "$WT" && pwd -P)/$LOOP/signoff.md
+EOF
 
-Read it, decide the nitpicks, then sign off:
-  scripts/spec-review.sh $LOOP/signoff.md --title "sign-off: $SLUG"
+if [ "$SIGNOFF_UI" -eq 1 ]; then
+  echo "  decision  $LOOP/signoff.decision.json   (signed off in Plannotator)"
+else
+  cat <<EOF
 
-Watch or re-read the run:
-  tmux attach -t $SESSION                      # one window per stage
-  tmux list-windows -t $SESSION
-  tmux capture-pane -pt $SESSION:review-defect -S -200
-  pi --session-dir "$SESSIONS" -r              # reopen any agent's own session
-  scripts/status.sh $SLUG
+Sign off in Plannotator — that is the merge decision, not a review of this text:
+  scripts/signoff.sh $SLUG --repo "$WT" --present
+
+Every artifact on the page is an absolute file:// link, so the evidence is one click away.
+EOF
+fi
+
+cat <<EOF
+
+Re-read the run:
+  tmux attach -t $SESSION                      # only if you passed --keep-session
+  pi --session-dir "$WT/$SESSIONS" -r          # reopen any agent's own session
+  scripts/status.sh $SLUG --repo "$WT"
 EOF

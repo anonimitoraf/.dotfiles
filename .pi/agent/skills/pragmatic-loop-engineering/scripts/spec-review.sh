@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Stage 1 (and stage 10): present a document in Plannotator and block until a decision.
 #
-#   spec-review.sh <file.md> [--title "..."]
+#   spec-review.sh <file.md> [--present <proposal.md>] [--title "..."] [--no-lint] [--force]
+#
+#   --present   lint <file.md> but put <proposal.md> in front of the human, and record the
+#               decision next to <file.md>. Stage 1 uses this: the spec is the machine-readable
+#               truth, the proposal is the readable form of it (scripts/proposal.sh).
+#   --no-lint   the document is not a spec (the sign-off page, for instance)
 #
 # Exit 0  approved
 # Exit 1  refused / not approved, or the request was rejected (see the message)
@@ -21,18 +26,25 @@ shift || true
 
 TITLE=""
 FORCE=0
+NOLINT=0
+PRESENT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --title) TITLE=${2:-}; shift 2 ;;
+    --present) PRESENT=${2:-}; shift 2 ;;
+    --no-lint) NOLINT=1; shift ;;
     --force) FORCE=1; shift ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 
+[ -n "$PRESENT" ] || PRESENT=$FILE
+[ -f "$PRESENT" ] || { echo "no such file: $PRESENT" >&2; exit 2; }
+
 # Stage 1 is not finished until the spec is lint-clean. Presenting a spec with an unresolved open
 # question wastes the human's review and buys you three rounds of arguing about intent later.
 HERE=$(cd "$(dirname "$0")" && pwd)
-if [ "$FORCE" -eq 0 ] && [ -x "$HERE/spec-lint.sh" ]; then
+if [ "$FORCE" -eq 0 ] && [ "$NOLINT" -eq 0 ] && [ -x "$HERE/spec-lint.sh" ]; then
   if ! "$HERE/spec-lint.sh" "$FILE"; then
     echo >&2
     echo "refusing to present: fix the gaps above, or pass --force if you know better." >&2
@@ -49,7 +61,7 @@ case "$FILE" in
   *)    RESULT="$FILE.decision.json" ;;
 esac
 
-args=(annotate "$FILE" --gate --json --require-approval --result-file "$RESULT")
+args=(annotate "$PRESENT" --gate --json --require-approval --result-file "$RESULT")
 [ -n "$TITLE" ] && args+=(--title "$TITLE")
 
 # The UI needs a hostname the session answers on. Remote/tailnet use requires
@@ -77,7 +89,7 @@ PY
 fi
 
 case $rc in
-  0) echo "approved: $FILE" >&2; exit 0 ;;
-  1) echo "not approved: $FILE (revise, then run this again)" >&2; exit 1 ;;
-  *) echo "review failed to run (rc=$rc): $FILE" >&2; exit 2 ;;
+  0) echo "approved: $PRESENT" >&2; [ "$PRESENT" != "$FILE" ] && echo "  (decision recorded for the spec: $FILE)" >&2; exit 0 ;;
+  1) echo "not approved: $PRESENT (revise, then run this again)" >&2; exit 1 ;;
+  *) echo "review failed to run (rc=$rc): $PRESENT" >&2; exit 2 ;;
 esac

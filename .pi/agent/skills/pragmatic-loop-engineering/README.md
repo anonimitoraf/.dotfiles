@@ -20,7 +20,7 @@ it mean something:
 ```
 spec (Plannotator)  →  harness self-test  →  failing tests  →  implement  →  commit
      ↑                                                                      ↓
-  human gate                                              review ⇄ fix  (max 3 rounds)
+  human gate                                              review ⇄ fix  (round budget, default 1)
                                                             ↓
                                         evidence from the final commit → sign-off (Plannotator)
 ```
@@ -37,9 +37,20 @@ scripts/spec-lint.sh <slug>          # refuses the review while anything is unre
 $EDITOR .pi/pragmatic-loop-engineering/specs/<slug>.md    # from templates/spec.md
 scripts/discover-tests.sh            # what runs the suite here
 scripts/selftest-harness.sh          # prove the harness can go red
-scripts/spec-review.sh .pi/pragmatic-loop-engineering/specs/<slug>.md   # human approves the spec
-scripts/loop.sh <slug>               # the loop
+scripts/proposal.sh <slug>           # render the spec as an OpenSpec-style proposal
+scripts/spec-review.sh .pi/pragmatic-loop-engineering/specs/<slug>.md \
+  --present .pi/pragmatic-loop-engineering/specs/<slug>.proposal.md        # human approves, in Plannotator
+scripts/loop.sh <slug> --max-rounds 1  # the loop; the round budget is a decision, not a default
 ```
+
+Stage 1 shows an **OpenSpec-shaped proposal** (`## Why`, `## What Changes`, `## Capabilities`,
+`## Impact`, `### Requirement:` → `#### Scenario:` WHEN/THEN, `## Tasks`), generated mechanically
+from the spec so the two cannot drift: one scenario per DoD row, its claim as the WHEN and what
+the artifact must show as the THEN. The spec stays the machine-readable truth — rows, artifacts,
+severity contract — and the proposal is the readable form a human can actually approve.
+
+Stage 10 is a Plannotator gate too: `signoff.sh <slug> --present`, or let `loop.sh` open it and
+block until you decide. Every artifact on that page is an absolute `file:///…` link.
 
 **tmux is required.** Every stage runs as its own `pi` process in its own tmux window inside a
 session called `pl-<slug>`, so you can watch the reviewer work and attach when a verdict looks
@@ -64,8 +75,12 @@ pi --session-dir .pi/pragmatic-loop-engineering/state/sessions -r   # reopen any
 Finished stages close their window (no dead panes to scroll past); the tmux session itself is
 closed when the loop ends. `--keep-session` leaves it up.
 
-Then read `.pi/pragmatic-loop-engineering/signoff.md` — or approve it through Plannotator, which is the merge
-decision.
+Then approve `.pi/pragmatic-loop-engineering/signoff.md` through Plannotator — that gate, not a
+reply in chat, is the merge decision.
+
+**The round budget is asked once at the start of every run, default 1.** `--max-rounds n` means n
+fix rounds, so the default run is one review, at most one fix, one re-review. `maxRounds` in the
+config sets what gets offered; it is never assumed silently.
 
 ## Files
 
@@ -80,11 +95,25 @@ decision.
 | `templates/evidence/` | Playwright / curl / psql capture skeletons |
 | `extensions/stream-output.ts` | vendored: streams text/thinking/tools to stderr, so `-p` can be watched |
 | `templates/findings.json` | JSON schema for reviewer output |
-| `scripts/` | `init`, `spec-lint`, `spec-review`, `discover-tests`, `selftest-harness`, `loop`, `run-stage`, `preflight`, `merge-findings`, `status`, `taint`, `capture-evidence`, `base-proof`, `nitpicks`, `signoff`, `config` |
+| `scripts/` | `init`, `spec-lint`, `proposal`, `spec-review`, `discover-tests`, `selftest-harness`, `loop`, `run-stage`, `preflight`, `merge-findings`, `status`, `taint`, `capture-evidence`, `base-proof`, `nitpicks`, `signoff`, `config` |
 | `fixtures/gamed/` | a deliberately gamed test suite, used by `reviewer-selftest.sh` |
 
 `~/.config/pragmatic-loop-engineering/config.json` holds `reviewerModel` and
 `implementerModel`. They must differ; the loop refuses to start otherwise.
+
+## Configuration
+
+`~/.config/pragmatic-loop-engineering/config.json`:
+
+| key | meaning |
+|---|---|
+| `reviewerModel` | `provider/model` the two reviewers run as; must differ from the implementer |
+| `implementerModel` | `provider/model` the implementer and the fixer run as |
+| `maxRounds` | the fix-round budget offered at the start of a run (default 1) |
+
+Per stage the thinking level is fixed by `loop.sh`: implementer `medium`, reviewer `high`, fixer
+`medium`. Stage startup runs with `--no-extensions` plus only the vendored `stream-output`
+extension, which is both faster and a smaller tool surface for an agent that is meant to review.
 
 ## The checks that make it real
 

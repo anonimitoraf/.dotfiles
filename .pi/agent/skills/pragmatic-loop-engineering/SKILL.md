@@ -31,21 +31,23 @@ Stop and tell the human if any of these is true:
 9. A test that never failed before the code existed is unproven — say so, don't count it.
 10. Nothing is pushed or merged before the human signs off.
 11. Never a second commit: fix rounds `git commit --amend`.
+12. Never assume the round budget. **Ask** (default 1), then pass `--max-rounds <n>`. A run that
+    silently gets three rounds is a run where the human lost the cheapest decision they had.
 
 ## Pipeline
 
 | # | Stage | Who | Artifact |
 |---|-------|-----|----------|
-| 1 | Spec: investigate, interrogate the task until nothing is vague, then DoD + evidence plan. Linted, then presented in Plannotator. | human + agent | `.pi/pragmatic-loop-engineering/specs/<slug>.md` |
+| 1 | Spec: investigate, interrogate the task until nothing is vague, then DoD + evidence plan. Linted, rendered as an OpenSpec-style proposal, and presented in Plannotator. | human + agent | `.pi/pragmatic-loop-engineering/specs/<slug>.md` → `<slug>.proposal.md` |
 | 2 | Bootstrap a test harness if the repo has none, prove it can go red | agent | `.pi/pragmatic-loop-engineering/proof/harness.txt` |
 | 3 | Write tests that fail without the work, record each failure | agent | `.pi/pragmatic-loop-engineering/proof/<row>.txt` |
 | 4 | Implement until those tests pass | agent | working tree |
 | 5 | First commit | agent | one commit on `loop/<slug>` |
 | 6 | Strict review — two passes in parallel: defects, and test integrity | separate `pi` processes, different model | `.pi/pragmatic-loop-engineering/findings/<n>.json` |
 | 7 | Fix blockers + majors, then `git commit --amend` | agent | amended commit |
-| 8 | Repeat 6–7, max 3 rounds | — | `.pi/pragmatic-loop-engineering/findings/` |
+| 8 | Repeat 6–7, up to the round budget (default 1, asked at the start) | — | `.pi/pragmatic-loop-engineering/findings/` |
 | 9 | Capture evidence from the final commit | script | `.pi/pragmatic-loop-engineering/runs/<sha>/` |
-| 10 | Human checks evidence, reads nitpicks, signs off | human | `.pi/pragmatic-loop-engineering/signoff.md` |
+| 10 | Human checks evidence, reads nitpicks, signs off **in Plannotator** | human | `.pi/pragmatic-loop-engineering/signoff.md` → `signoff.decision.json` |
 | 11 | Push / merge | human | — |
 
 Stage 1 and stage 10 are Plannotator reviews. Chat is where refinement happens; Plannotator is
@@ -105,6 +107,11 @@ stage, use its log or its kept pi session, not a dead pane.
 
 ## Stage notes
 
+**0. Before anything: ask for the round budget.** One question, at the start, every run: *how many
+fix rounds should I allow — default 1?* It is the cheapest decision the human makes and the most
+expensive one to assume. Then `scripts/config.sh set maxRounds <n>` or pass `--max-rounds <n>`.
+A `nit` is never a reason for another round, so one round is usually right.
+
 **1. Spec — uncover everything, then present.** This is the highest-leverage stage in the loop:
 a vague DoD row becomes three rounds of a reviewer arguing about intent. Follow
 `roles/specifier.md` exactly. The order is not negotiable:
@@ -121,8 +128,15 @@ a vague DoD row becomes three rounds of a reviewer arguing about intent. Follow
    `→ D<n>` or `→ out of scope`; assumptions with `confidence:`; **open questions empty**.
 4. **Lint it:** `scripts/spec-lint.sh <slug>`. It is mechanical and it will find what you missed.
    Not ready → do not present.
-5. **Present it:** `scripts/spec-review.sh <path>` (runs the linter first; `--force` overrides,
-   and you should not need it). Revise on annotations until approved.
+5. **Render the proposal:** `scripts/proposal.sh <slug>`. It rewrites the spec into OpenSpec's
+   shape — `## Why`, `## What Changes`, `## Capabilities`, `## Impact`, then
+   `### Requirement:` → `#### Scenario:` with WHEN/THEN, then `## Tasks` — mechanically, so the two
+   can never drift. One scenario per DoD row: claim is the WHEN, what the artifact must show is the
+   THEN. A scenario that proves nothing means the row it came from is weak — fix the row.
+6. **Present the proposal, not the spec:**
+   `scripts/spec-review.sh specs/<slug>.md --present specs/<slug>.proposal.md --title "<title>"`.
+   It lints the spec (which is where the gaps are) and puts the proposal in front of the human.
+   Revise, re-render, re-present until approved. The decision is recorded next to the spec.
 
 While they read, do nothing else: no tests, no implementation, no "getting ahead".
 
@@ -153,15 +167,21 @@ Amend the commit. If the fixer believes a finding is wrong, it writes a note; th
 arbitrates at the end.
 
 **8. Rounds.** Exit when a fresh review of the final state reports zero blockers and zero majors.
-Max 3 rounds. The same finding surviving two attempts escalates immediately.
+Up to `--max-rounds` (default 1, asked at the start). The same finding surviving two attempts
+escalates immediately — retrying an unreproducible disagreement is not a strategy.
 
 **9. Evidence.** `scripts/capture-evidence.sh <slug>` — creates `runs/<sha>/` fresh, runs the
 repo's `.pi/pragmatic-loop-engineering/evidence/run.sh`, writes `status.tsv`. If a fix lands after capture, the
 new SHA invalidates the directory; capture again.
 
-**10. Sign-off.** `scripts/signoff.sh <slug>` renders `.pi/pragmatic-loop-engineering/signoff.md`, then present it
-with Plannotator. The page lists each DoD row with its artifact path, the failing-first proof,
-the base-commit proof, the round history, the final SHA, and the deduped nitpicks.
+**10. Sign-off — in Plannotator, explicitly.** `scripts/signoff.sh <slug> --present` renders
+`.pi/pragmatic-loop-engineering/signoff.md` and opens it as a Plannotator gate
+(`signoff.decision.json`). `loop.sh` does this for you and blocks until the human decides;
+`--no-signoff` renders without opening it. A "looks good" in chat is not a sign-off.
+
+The page lists each DoD row with its artifact, the failing-first proof, the base-commit proof, the
+round history, the final SHA, and the deduped nitpicks. Every path on it is an absolute
+`file:///…` link, so evidence is one click away instead of a filename to go hunting for.
 
 ## Diffs the reviewer gets
 

@@ -3,6 +3,7 @@
 #
 #   config.sh get reviewerModel      # prints value, exit 1 if unset/null/empty
 #   config.sh get implementerModel
+#   config.sh get maxRounds          # fix-round budget offered at the start of a run (default 1)
 #   config.sh set reviewerModel X
 #   config.sh path
 #   config.sh all

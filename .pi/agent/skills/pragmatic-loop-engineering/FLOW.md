@@ -23,7 +23,7 @@ flowchart TD
 
     S5 --> LOOP
 
-    subgraph LOOP["review loop · max 3 rounds, fix rounds amend"]
+    subgraph LOOP["review loop · round budget (default 1), fix rounds amend"]
         S6["6 · Strict review<br/>separate pi process, different model,<br/>--no-session, taint-wrapped<br/>inputs: spec + tests.diff + impl.diff + proof"]
         S7["7 · Fix<br/>blockers + majors only<br/>git commit --amend"]
         S6 -->|"blockers or majors open"| S7
@@ -78,7 +78,7 @@ flowchart TD
         └──────────────────┬───────────────────────────┘   │
                            ▼                               │
    ┌───────────────────────────────────────────────┐       │
-   │  REVIEW LOOP   max 3 rounds                   │       │
+   │  REVIEW LOOP   round budget, default 1                   │       │
    │                                               │       │
    │   6 · REVIEW   separate pi process,           │       │
    │       different model, --no-session,          │       │
