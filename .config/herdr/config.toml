@@ -1,9 +1,11 @@
+onboarding = false
 # Ported from ~/.tmux.conf (custom bindings + default tmux bindings)
 
 [terminal]
 default_shell = "/bin/bash"
 
 [keys]
+# Press C-b twice to send a literal C-b to the pane (Emacs backward-char).
 prefix = "ctrl+b"
 
 # Disable herdr default that conflicts with workspace_picker
@@ -71,3 +73,17 @@ enabled = false
 
 [ui.toast]
 delivery = "system"
+
+# --- Raw key inspector (iPad / SSH debugging) ---
+# prefix, then alt+k: popup showing the exact bytes the terminal sends per key.
+# Close the popup with prefix+x.
+[[keys.command]]
+key = "prefix+alt+k"
+type = "popup"
+command = "keyspy"
+width = "70%"
+height = "40%"
+
+[ui.sidebar.spaces]
+# Workspace rows: icon + name only (no git branch, no ahead/behind counts).
+rows = [["state_icon", "workspace"]]
