@@ -26,9 +26,9 @@
 		"gitBranch": "bold bg:$clay fg:$paper",
 		"gitCommit": "bold bg:$clay fg:$paper",
 		"gitMetricsAdded": "bold bg:$clay fg:$paper",
-		"contextNormal": "bold bg:$crimson fg:$bg",
+		"contextNormal": "bold bg:$blood fg:$parchment",
 		"contextWarning": "bold bg:$butterLight fg:$bg",
-		"contextError": "bold bg:$blood fg:$parchment",
+		"contextError": "bold bg:$crimson fg:$bg",
 		"tokens": "bold bg:$steel fg:$paper",
 		"cacheHit": "bg:$coal fg:$smoke",
 		"cost": "bold bg:$ash fg:$paper",
@@ -81,7 +81,8 @@
 	"extensionStatuses": {
 		"placements": {
 			"mcp": "off",
-			"laconic": "off"
+			"laconic": "off",
+			"pi-vimmode": "off"
 		}
 	},
 	"colorSources": {
