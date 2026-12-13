@@ -56,10 +56,10 @@ sudo ln -sf ~/.dotfiles/opencode.json ~/.opencode/opencode.json
 sudo ln -sf ~/.dotfiles/global-instructions.md ~/.opencode/global-instructions.md
 
 mkdir -p ~/.pi/agent
-for f in settings.json starline.json AGENTS.md keybindings.json mcp.json skills themes; do
+for f in settings.json starline.json keybindings.json mcp.json mcp-onboarding.json slye.json \
+         AGENTS.md skills themes extensions; do
   sudo ln -sfn ~/.dotfiles/.pi/agent/$f ~/.pi/agent/$f
 done
-sudo ln -sf ~/.dotfiles/.pi/agent/extensions/context-bar.ts ~/.pi/agent/extensions/context-bar.ts
 
 mkdir -p ~/.config/herdr
 sudo ln -sf ~/.dotfiles/.config/herdr/config.toml ~/.config/herdr/config.toml
