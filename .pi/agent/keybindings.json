@@ -1,0 +1,4 @@
+{
+  "tui.input.newLine": ["shift+enter", "shift+tab", "ctrl+j"],
+  "app.thinking.cycle": []
+}
