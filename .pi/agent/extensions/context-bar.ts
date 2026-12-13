@@ -11,9 +11,9 @@
  * omitted when there is nothing to show: no /name yet and no git repository.
  * The stats/bar line below it keeps its old layout.
  *
- * pi-powerline's footer is disabled in ~/.pi/agent/settings.json ("footer": false)
- * so only one extension sets the footer. Everything the powerline footer showed
- * (git branch, token stats, cache hit rate, cost, MCP status, think level) is kept.
+ * Pi's own footer is disabled in ~/.pi/agent/settings.json ("footer": false) so
+ * only one extension sets the footer. Everything it showed (git branch, token
+ * stats, cache hit rate, cost, MCP status, think level) is kept.
  *
  * Commands:
  *   /ctxbar              toggle bar <-> plain percentage
