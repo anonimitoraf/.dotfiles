@@ -185,8 +185,8 @@ pi() {
 
 
 # --- Plannotator: stable review port + tailnet hostname ---
-# PORT pins the review server so the tailscale serve mapping stays valid.
 # ALLOWED_HOSTS is required when reaching the UI through a proxy/tailnet name:
 # without it the session refuses the Host header (and the Approve/Deny POST).
-export PLANNOTATOR_PORT=36687
 export PLANNOTATOR_ALLOWED_HOSTS=desktop.tail75a12.ts.net
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
