@@ -15,6 +15,7 @@
 		"paper": "#ffffd7",
 		"steel": "#5f87af",
 		"steelLight": "#87afd7",
+		"crimson": "#E46876",
 		"blood": "#870000"
 	},
 	"colors": {
@@ -25,7 +26,7 @@
 		"gitBranch": "bold bg:$clay fg:$paper",
 		"gitCommit": "bold bg:$clay fg:$paper",
 		"gitMetricsAdded": "bold bg:$clay fg:$paper",
-		"contextNormal": "bg:$coal fg:$smoke",
+		"contextNormal": "bold bg:$crimson fg:$bg",
 		"contextWarning": "bold bg:$butterLight fg:$bg",
 		"contextError": "bold bg:$blood fg:$parchment",
 		"tokens": "bold bg:$steel fg:$paper",
@@ -51,14 +52,37 @@
 	"editorPaddingY": 0,
 	"editorMinRows": 1,
 	"pill": {
-		"segments": ["model", "thinking", "cwd", "git", "tokens", "context", "cost", "extensionStatus"],
+		"segments": [
+			"model",
+			"thinking",
+			"cwd",
+			"git",
+			"tokens",
+			"context",
+			"cost",
+			"extensionStatus"
+		],
 		"separator": "powerline",
 		"bold": true,
 		"caps": "round"
 	},
 	"segmentOptions": {
-		"context": { "format": "full" },
-		"tokens": { "cache": "percent" }
+		"context": {
+			"format": "full"
+		},
+		"tokens": {
+			"cache": "percent"
+		}
+	},
+	"pathDisplay": {
+		"mode": "full",
+		"depth": 0
+	},
+	"extensionStatuses": {
+		"placements": {
+			"mcp": "off",
+			"laconic": "off"
+		}
 	},
 	"colorSources": {
 		"starship": "theme",
