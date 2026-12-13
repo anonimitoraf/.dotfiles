@@ -1,0 +1,67 @@
+{
+	"palette": {
+		"bg": "#000000",
+		"coal": "#262626",
+		"ash": "#875f5f",
+		"smoke": "#a8a8a8",
+		"ember": "#d75f00",
+		"flame": "#ffaf5f",
+		"rust": "#d7875f",
+		"clay": "#af875f",
+		"clayLight": "#d7af87",
+		"butter": "#ffd787",
+		"butterLight": "#ffd75f",
+		"parchment": "#ffd7af",
+		"paper": "#ffffd7",
+		"steel": "#5f87af",
+		"steelLight": "#87afd7",
+		"blood": "#870000"
+	},
+	"colors": {
+		"model": "bold bg:$rust fg:$bg",
+		"thinking": "bold bg:$flame fg:$bg",
+		"cwd": "bold bg:$clayLight fg:$bg",
+		"sessionName": "bold bg:$steel fg:$paper",
+		"gitBranch": "bold bg:$clay fg:$paper",
+		"gitCommit": "bold bg:$clay fg:$paper",
+		"gitMetricsAdded": "bold bg:$clay fg:$paper",
+		"contextNormal": "bg:$coal fg:$smoke",
+		"contextWarning": "bold bg:$butterLight fg:$bg",
+		"contextError": "bold bg:$blood fg:$parchment",
+		"tokens": "bold bg:$steel fg:$paper",
+		"cacheHit": "bg:$coal fg:$smoke",
+		"cost": "bold bg:$ash fg:$paper",
+		"balance": "bold bg:$butter fg:$bg",
+		"tps": "bg:$coal fg:$smoke",
+		"tpsSlow": "bg:$clay fg:$paper",
+		"tpsFast": "bold bg:$steelLight fg:$bg",
+		"extensionStatus": "bg:$blood fg:$parchment",
+		"queue": "bold bg:$butter fg:$bg",
+		"subagents": "bold bg:$ember fg:$paper",
+		"tree": "bold bg:$ember fg:$paper",
+		"sessionDuration": "bg:$coal fg:$smoke",
+		"packageVersion": "bg:$coal fg:$smoke",
+		"username": "bold bg:$butter fg:$bg",
+		"time": "bg:$coal fg:$smoke",
+		"os": "bg:$coal fg:$smoke",
+		"editorAccent": "$flame",
+		"editorBorder": "$ash",
+		"editorPrompt": "$ember"
+	},
+	"editorPaddingY": 0,
+	"editorMinRows": 1,
+	"pill": {
+		"segments": ["model", "thinking", "cwd", "git", "tokens", "context", "cost", "extensionStatus"],
+		"separator": "powerline",
+		"bold": true,
+		"caps": "round"
+	},
+	"segmentOptions": {
+		"context": { "format": "full" },
+		"tokens": { "cache": "percent" }
+	},
+	"colorSources": {
+		"starship": "theme",
+		"editor": "theme"
+	}
+}

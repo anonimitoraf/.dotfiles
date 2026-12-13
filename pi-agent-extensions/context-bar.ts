@@ -4,7 +4,12 @@
  * Owns the footer and renders the context usage as a progress bar of
  * used / total tokens instead of a bare percentage:
  *
- *   ⎇ main [███████░░░] 42.0% 84k/200k (auto) ↑12k ↓3.4k R55k $0.42   MCP 3/3 med
+ *   my-session | ⎇ main
+ *   [███████░░░] 42.0% 84k/200k (auto) ↑12k ↓3.4k R55k $0.42   MCP 3/3 med
+ *
+ * The top line joins the session's /name and the git branch with " | ". It is
+ * omitted when there is nothing to show: no /name yet and no git repository.
+ * The stats/bar line below it keeps its old layout.
  *
  * pi-powerline's footer is disabled in ~/.pi/agent/settings.json ("footer": false)
  * so only one extension sets the footer. Everything the powerline footer showed
@@ -14,6 +19,7 @@
  *   /ctxbar              toggle bar <-> plain percentage
  *   /ctxbar on|off       set it explicitly
  *   /ctxbar width:<3-24> bar width in cells
+ *   /ctxbar session:on|off  show or hide the session label
  */
 
 import type { AssistantMessage } from "@earendil-works/pi-ai";
@@ -56,6 +62,7 @@ const THINK_COLORS: Record<string, string> = {
 
 let showBar = true;
 let barCells = 10;
+let showSession = true;
 let enabled = false;
 let liveTui: { requestRender(): void } | null = null;
 let isStreaming = false;
@@ -209,10 +216,16 @@ function createFooter(ctx: ExtensionContext) {
 				const tokenText = tokenParts.join(" ");
 				const tokenColored = tokenText ? theme.fg("dim", tokenText) : "";
 
-				// ── left side: git branch + stats, built with and without the bar ──
+				// ── session identity: its /name, nothing at all while unnamed ──
+				const sessionName = (() => {
+					if (!showSession) return null;
+					const name = (ctx.sessionManager.getSessionName() ?? "").trim();
+					return name ? theme.bold(theme.fg("accent", name)) : null;
+				})();
+
+				// ── git branch: shares the header line with the session name ──
 				const branch = footerData.getGitBranch() as string | null;
-				const branchText = branch ? `${ICON_GIT} ${branch}` : "";
-				const branchPrefixWidth = branch ? visibleWidth(branchText) + 1 : 0;
+				const branchLabel = branch ? theme.fg("success", `${ICON_GIT} ${branch}`) : null;
 
 				// the bar is the first thing to give when the line gets tight: shrink, then drop
 				const buildLeft = (cells: number) => {
@@ -230,10 +243,7 @@ function createFooter(ctx: ExtensionContext) {
 						bitsColored.push(tokenColored);
 					}
 					const plain = bitsPlain.join(" ");
-					const colored = branch
-						? `${theme.fg("success", branchText)} ${bitsColored.join(" ")}`
-						: bitsColored.join(" ");
-					return { plain, colored, width: branchPrefixWidth + visibleWidth(plain) };
+					return { plain, colored: bitsColored.join(" "), width: visibleWidth(plain) };
 				};
 
 				// ── right side: MCP status, then think level, then nothing ──
@@ -277,7 +287,16 @@ function createFooter(ctx: ExtensionContext) {
 					line = truncateToWidth(buildLeft(0).colored, width, "...");
 				}
 
-				const lines = [line];
+				// ── header line above the stats line: session name | git branch ──
+				const lines: string[] = [];
+				const headerParts: string[] = [];
+				if (sessionName) headerParts.push(sessionName);
+				if (branchLabel) headerParts.push(branchLabel);
+				if (headerParts.length) {
+					const header = headerParts.join(theme.fg("dim", " | "));
+					lines.push(truncateToWidth(header, width, "…"));
+				}
+				lines.push(line);
 
 				// ── extra extension statuses (everything except MCP, which is fused) ──
 				const rest = Array.from(statuses.entries())
@@ -322,6 +341,10 @@ export default function (pi: ExtensionAPI) {
 		liveTui?.requestRender();
 	});
 
+	pi.on("session_info_changed", () => {
+		liveTui?.requestRender();
+	});
+
 	pi.on("agent_start", () => {
 		isStreaming = true;
 		liveUsage = null;
@@ -347,11 +370,14 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("ctxbar", {
-		description: "Toggle or resize the context progress bar (/ctxbar on|off|width:N)",
+		description:
+			"Toggle or resize the context progress bar (/ctxbar on|off|width:N|session:on|off)",
 		handler: async (args, ctx) => {
 			const arg = (args ?? "").trim().toLowerCase();
 			if (arg === "on" || arg === "off") {
 				showBar = arg === "on";
+			} else if (arg === "session:on" || arg === "session:off") {
+				showSession = arg === "session:on";
 			} else if (arg.startsWith("width:")) {
 				const value = Number.parseInt(arg.slice("width:".length), 10);
 				if (!Number.isFinite(value) || value < MIN_BAR || value > MAX_BAR) {
@@ -363,11 +389,16 @@ export default function (pi: ExtensionAPI) {
 			} else if (arg === "") {
 				showBar = !showBar;
 			} else {
-				ctx.ui.notify("Usage: /ctxbar [on|off|width:N]", "warning");
+				ctx.ui.notify("Usage: /ctxbar [on|off|width:N|session:on|off]", "warning");
 				return;
 			}
 			liveTui?.requestRender();
-			ctx.ui.notify(`ctxbar → ${showBar ? `on (${barCells} cells)` : "off"}`, "info");
+			ctx.ui.notify(
+				arg.startsWith("session:")
+					? `session label → ${showSession ? "on" : "off"}`
+					: `ctxbar → ${showBar ? `on (${barCells} cells)` : "off"}`,
+				"info",
+			);
 		},
 	});
 }

@@ -10,11 +10,12 @@
     "git:github.com/monotykamary/pi-multiprovider",
     "npm:pi-rtk-optimizer",
     "npm:@upstash/context7-pi",
-    "npm:pi-powerline",
-    "npm:pi-vimmode",
     "npm:pi-compact-display",
-    "npm:speak-like-you-eat",
-    "npm:pi-laconic"
+    "npm:pi-laconic",
+    "npm:pi-starline",
+    "npm:pi-context-view",
+    "npm:pi-claude-code-ui",
+    "npm:pi-vimmode"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
@@ -26,7 +27,7 @@
   "quietStartup": true,
   "enableInstallTelemetry": false,
   "treeFilterMode": "default",
-  "theme": "one-dark",
+  "theme": "system",
   "defaultThinkingLevel": "max",
   "autocompleteMaxVisible": 10,
   "terminal": {
@@ -41,7 +42,10 @@
     "{\"source\":\"git:github.com/monotykamary/pi-multiprovider\",\"scope\":\"user\"}": "0.12.4",
     "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
     "{\"source\":\"npm:pi-powerline\",\"scope\":\"user\"}": "0.11.3",
-    "{\"source\":\"npm:pi-laconic\",\"scope\":\"user\"}": "1.2.1"
+    "{\"source\":\"npm:pi-laconic\",\"scope\":\"user\"}": "1.2.1",
+    "{\"source\":\"npm:pi-tool-display\",\"scope\":\"user\"}": "0.5.0",
+    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.9.1",
+    "{\"source\":\"npm:pi-claude-code-ui\",\"scope\":\"user\"}": "1.0.115"
   },
   "footer": false,
   "modelThinkingLevels": {
@@ -49,5 +53,6 @@
   },
   "skills": [
     "skills"
-  ]
+  ],
+  "terminalThemePrevious": "one-dark"
 }
