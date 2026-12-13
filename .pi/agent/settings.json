@@ -10,12 +10,12 @@
     "git:github.com/monotykamary/pi-multiprovider",
     "npm:pi-rtk-optimizer",
     "npm:@upstash/context7-pi",
+    "npm:pi-vimmode",
     "npm:pi-compact-display",
     "npm:pi-laconic",
     "npm:pi-starline",
     "npm:pi-context-view",
-    "npm:pi-claude-code-ui",
-    "npm:pi-vimmode"
+    "npm:pi-claude-code-ui"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",

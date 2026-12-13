@@ -88,5 +88,8 @@
 	"colorSources": {
 		"starship": "theme",
 		"editor": "theme"
+	},
+	"features": {
+		"editor": false
 	}
 }
