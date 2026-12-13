@@ -50,7 +50,9 @@ the artifact must show as the THEN. The spec stays the machine-readable truth �
 severity contract — and the proposal is the readable form a human can actually approve.
 
 Stage 10 is a Plannotator gate too: `signoff.sh <slug> --present`, or let `loop.sh` open it and
-block until you decide. Every artifact on that page is an absolute `file:///…` link.
+block until you decide. Every artifact on that page is a clickable hyperlink: the page is read in a
+browser, so it cannot use `file:///`, and `scripts/serve-artifacts.sh` serves the repo read-only over
+HTTP instead (`PL_LINK_MODE=file` opts back out).
 
 **tmux is required.** Every stage runs as its own `pi` process in its own tmux window inside a
 session called `pl-<slug>`, so you can watch the reviewer work and attach when a verdict looks

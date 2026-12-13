@@ -13,8 +13,11 @@
 #   - the round history and the final commit
 #   - the deduped nitpick list, for a batched decision
 #
-# Every path on the page is an absolute file:// link, so a click opens the artifact in the
-# browser or the editor rather than resolving against wherever the reader happens to be.
+# Every path on the page is an absolute link. A browser refuses to navigate an `http(s)` page to a
+# `file://` URL, so by default the repo is served read-only over HTTP (scripts/serve-artifacts.sh,
+# bound to 127.0.0.1 and mapped onto the tailnet when tailscale is present) and the links point at
+# that copy. Set `PL_LINK_MODE=file` to keep plain `file://` links — useful when the page will be
+# read in an editor rather than a browser.
 set -uo pipefail
 
 SLUG=${1:?usage: signoff.sh <slug> [--repo PATH]}
@@ -177,6 +180,36 @@ PY
   echo "Approving happens in Plannotator, on this page. A \"looks good\" in chat is not a sign-off;"
   echo "the decision is written to \`$LOOP/signoff.decision.json\` and the loop does not merge without it."
 } > "$OUT"
+
+# --- make the links clickable ------------------------------------------------------------------
+# A browser will not follow a file:// link from a page it loaded over http, which is exactly how
+# this page is read in Plannotator. Serve the repo and point the same links at the served copy.
+if [ "${PL_LINK_MODE:-serve}" != "file" ] && [ -x "$HERE/serve-artifacts.sh" ]; then
+  if BASE_URL=$("$HERE/serve-artifacts.sh" --repo "$REPO"); then
+    python3 - "$OUT" "$ROOT" "$BASE_URL" <<'PY'
+import pathlib, sys
+page, root, base = sys.argv[1], sys.argv[2], sys.argv[3]
+p = pathlib.Path(page)
+text = p.read_text().replace(f"file://{root}/", f"{base}/")
+note = (
+    "> **Opening the artifacts.** Every link is served over HTTP from this machine at\n"
+    f"> `{base}/`, because a browser will not follow a `file:///` link from a page it loaded\n"
+    "> over http. Images, videos and text open in a new tab. If a link stops answering, restart\n"
+    "> the server from the repo root with the skill's `serve-artifacts.sh --repo .`.\n"
+)
+lines = text.splitlines()
+if lines and lines[0].startswith("# "):
+    lines = lines[:1] + ["", note] + lines[1:]
+else:
+    lines = [note] + lines
+p.write_text("\n".join(lines) + "\n")
+print(f"signoff: {text.count(base + '/')} links served from {base}/")
+PY
+  else
+    echo "signoff: could not serve the artifacts — the page keeps file:// links, which a browser" >&2
+    echo "         will not open from an http page. Run scripts/serve-artifacts.sh --repo ." >&2
+  fi
+fi
 
 echo "wrote $OUT"
 echo

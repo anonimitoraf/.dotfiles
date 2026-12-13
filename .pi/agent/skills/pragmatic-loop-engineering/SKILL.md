@@ -196,8 +196,11 @@ new SHA invalidates the directory; capture again.
 `--no-signoff` renders without opening it. A "looks good" in chat is not a sign-off.
 
 The page lists each DoD row with its artifact, the failing-first proof, the base-commit proof, the
-round history, the final SHA, and the deduped nitpicks. Every path on it is an absolute
-`file:///…` link, so evidence is one click away instead of a filename to go hunting for.
+round history, the final SHA, and the deduped nitpicks. Every path on it is a hyperlink you can
+click: a browser refuses to follow a `file:///` link from a page it loaded over http, so
+`signoff.sh` serves the repo read-only on 127.0.0.1 (and maps it onto the tailnet when tailscale is
+present) with `scripts/serve-artifacts.sh`, then points the links at that copy. Set
+`PL_LINK_MODE=file` to keep plain `file://` paths for an editor.
 
 ## Diffs the reviewer gets
 
