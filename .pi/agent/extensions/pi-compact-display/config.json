@@ -1,0 +1,8 @@
+{
+  "tools": {
+    "ctx_execute": {
+      "mode": "count_only"
+    }
+  }
+}
+
