@@ -220,7 +220,7 @@ when the ban doesn't apply → version note → source footnotes) sit alongside.
 - [x] 7. `scripts/audit.sh`; prove exit 0 and no writes
 - [x] 8. `README.md`
 - [x] 9. `/reload`; confirm no startup warnings
-- [ ] 10. Commit to dotfiles
+- [x] 10. Commit to dotfiles
 
 ## Verification
 
