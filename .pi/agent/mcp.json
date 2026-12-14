@@ -2,6 +2,15 @@
   "mcpServers": {
     "cloudflare": {
       "url": "https://mcp.cloudflare.com/mcp"
+    },
+    "aspire": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@microsoft/aspire-cli",
+        "agent",
+        "mcp"
+      ]
     }
   }
 }
