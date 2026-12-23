@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "backend": {
+    "type": "transcribe-cpp"
+  },
+  "shortcut": "ctrl+alt+z",
+  "preferredLanguages": [
+    "en"
+  ],
+  "transcriptionLanguage": "auto",
+  "chineseOutput": "simplified",
+  "microphone": {
+    "type": "system-default"
+  },
+  "voiceActivityDetection": true,
+  "longformChunking": true,
+  "model": {
+    "source": "catalog",
+    "id": "Qwen3-ASR-1.7B",
+    "path": "/home/anonimito/.cache/huggingface/hub/models--handy-computer--Qwen3-ASR-1.7B-gguf/snapshots/92282af1610a2db19d66f2bef1e260f5deca782d/Qwen3-ASR-1.7B-Q8_0.gguf"
+  }
+}

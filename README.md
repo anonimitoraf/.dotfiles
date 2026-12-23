@@ -56,7 +56,7 @@ sudo ln -sf ~/.dotfiles/opencode.json ~/.opencode/opencode.json
 sudo ln -sf ~/.dotfiles/global-instructions.md ~/.opencode/global-instructions.md
 
 mkdir -p ~/.pi/agent
-for f in settings.json starline.json keybindings.json mcp.json mcp-onboarding.json slye.json \
+for f in settings.json starline.json keybindings.json mcp.json mcp-onboarding.json slye.json pi-voice.json \
          AGENTS.md skills themes extensions; do
   sudo ln -sfn ~/.dotfiles/.pi/agent/$f ~/.pi/agent/$f
 done

@@ -16,20 +16,22 @@
     "npm:pi-context-view",
     "npm:pi-claude-code-ui",
     "npm:pi-web-access",
-    "npm:pi-vimmode"
+    "npm:pi-vimmode",
+    "npm:@earendil-works/pi-voice"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
   "steeringMode": "all",
   "followUpMode": "all",
   "transport": "auto",
-  "hideThinkingBlock": true,
+  "hideThinkingBlock": false,
+  "diffLayout": "split",
   "collapseChangelog": true,
   "quietStartup": true,
   "enableInstallTelemetry": false,
   "treeFilterMode": "default",
   "theme": "system",
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "max",
   "autocompleteMaxVisible": 10,
   "terminal": {
     "showTerminalProgress": true
@@ -54,5 +56,13 @@
   "skills": [
     "skills"
   ],
-  "terminalThemePrevious": "one-dark"
+  "terminalThemePrevious": "one-dark",
+  "subagents": {
+    "agentOverrides": {
+      "reviewer": {
+        "defaultContext": "fresh",
+        "inheritProjectContext": false
+      }
+    }
+  }
 }
