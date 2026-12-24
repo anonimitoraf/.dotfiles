@@ -23,11 +23,9 @@ focus_pane_down = "prefix+ctrl+j"
 focus_pane_up = "prefix+ctrl+k"
 focus_pane_right = "prefix+ctrl+l"
 
-# move pane i3wm-style (prefix + Ctrl+Shift + h/j/k/l), keeping tmux prefix + > / <
-swap_pane_left = "prefix+ctrl+shift+h"
-swap_pane_down = ["prefix+>", "prefix+ctrl+shift+j"]
-swap_pane_up = ["prefix+<", "prefix+ctrl+shift+k"]
-swap_pane_right = "prefix+ctrl+shift+l"
+# swap pane (tmux: prefix + > / <)
+swap_pane_down = "prefix+>"
+swap_pane_up = "prefix+<"
 
 # toggle fullscreen/zoom (tmux: prefix + Space / prefix + z)
 zoom = ["prefix+space", "prefix+z"]
@@ -85,6 +83,31 @@ type = "popup"
 command = "keyspy"
 width = "70%"
 height = "40%"
+
+# i3wm-style pane movement (prefix + Ctrl+Shift + h/j/k/l); rotates two-pane splits
+[[keys.command]]
+key = "prefix+ctrl+shift+h"
+type = "shell"
+command = 'python3 "$HOME/.dotfiles/.config/herdr/i3-move.py" left'
+description = "move pane left (i3-style)"
+
+[[keys.command]]
+key = "prefix+ctrl+shift+j"
+type = "shell"
+command = 'python3 "$HOME/.dotfiles/.config/herdr/i3-move.py" down'
+description = "move pane down (i3-style)"
+
+[[keys.command]]
+key = "prefix+ctrl+shift+k"
+type = "shell"
+command = 'python3 "$HOME/.dotfiles/.config/herdr/i3-move.py" up'
+description = "move pane up (i3-style)"
+
+[[keys.command]]
+key = "prefix+ctrl+shift+l"
+type = "shell"
+command = 'python3 "$HOME/.dotfiles/.config/herdr/i3-move.py" right'
+description = "move pane right (i3-style)"
 
 [ui.sidebar.spaces]
 # Workspace rows: icon + name only (no git branch, no ahead/behind counts).
